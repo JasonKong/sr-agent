@@ -666,7 +666,7 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
 | Per-request settings | `max_tokens`, HTTP timeout and retries live in `AnthropicModel`; result size caps stay in the MCP server | Transport details belong to the provider adapter; size caps protect every client |
 | Request shape | Built from the model's profile (TE0): effort sent explicitly where the model takes it, thinking at its default (always on) or, on Haiku 4.5, a token budget; `tool_choice` left at `auto`; two cache breakpoints, after the system prompt and automatic (top-level `cache_control`) | On Opus 5.5 thinking cannot be disabled, forced tool use is rejected and the default effort is `medium`. The system prompt holds nothing that changes per request, so tools, system prompt and history are cached, and the first breakpoint lets every case share the tools and system prompt |
 | Refusal fallback | On by default where the model accepts it (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`; `SRA_FALLBACK=off` disables it). Each turn records the model that served it | A false-positive safety classification becomes a retry, not a failure. The evaluation must see when another model answered |
-| System prompt | The agent's own (`sr_agent.prompts`, versioned), plus the MCP server's `instructions` and the root-cause codes | The evaluation tunes the agent's prompt (T5.1). The domain description stays in one place, the server |
+| System prompt | The agent's own, kept in promptdeck as `sr-agent/diagnosis` (ADR 0004), plus the MCP server's `instructions` and the root-cause codes as variables | The evaluation tunes the agent's prompt (T5.1). The domain description stays in one place, the server |
 | Failures of the services | Raised (`ModelUnavailable`, `ToolsUnavailable`), not reported as an outcome. `sra` checks model credentials before connecting | An unreachable server or a bad key says nothing about the referral. The SDK reports missing credentials only when it builds the first request |
 | Run record | `AgentRun`: answer, outcome, tool calls with arguments and timings, tokens (with cache reads and writes), the model that served each turn, prompt version and transcript | The raw material for evaluation metrics (T3.4) and the audit log (T5.3) |
 | Logs | One JSON line per run, model call and tool call on stderr, with the run id as `correlation_id`, never content | Same rule as the MCP server's call log |
@@ -683,7 +683,7 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
 
 **Prompt and tool-description variants (T5.1)**
 
-- **Prompt versions** live in `sr_agent.prompts.PROMPT_VERSIONS` and are chosen with `SRA_PROMPT`, `sra ask --prompt` or `sr-evals run --prompt`. Every run and report records which.
+- **Prompt versions** live in promptdeck as versions 1 and 2 of `sr-agent/diagnosis`, committed in `packages/agent/prompts/` (ADR 0004). They are chosen with `SRA_PROMPT`, `sra ask --prompt` or `sr-evals run --prompt`. Every run and report records which.
   - `v1` is the baseline.
   - `v2` adds explicit decision rules from the scenario catalogue (section 3.4), where v1 leaves the thresholds and comparisons to the model:
     - "now" is `as_of`;
@@ -1116,6 +1116,13 @@ A leaner plan, about $90, drops the one-line tool descriptions run, writes promp
 - [ ] T7.2 `SrData` and `SrMcp`; CloudWatch `LogSource`.
 - [ ] T7.3 `SrAgent`, `SrWeb` and `SrObservability`.
 - [ ] M7 wrap-up: threat model, ADRs complete, and a portfolio write-up.
+
+### M8 Prompts in promptdeck
+
+- [ ] T8.1 Adopt the diagnosis prompt into promptdeck (`sr-agent/diagnosis` v1 and v2, `sr-agent/diagnosis_knowledge_step`); render through it; byte-for-byte test against the old prompt (ADR 0004).
+- [ ] T8.2 `SRA_PROMPT` takes a version number or `active`; the run record, audit log, API and reports carry the prompt's name, version and hash; `make prompts` builds a store to publish to.
+- [ ] T8.3 The diagnosis suite registered with promptdeck's gate (smoke set, root-cause accuracy, injection cases critical, USD 5 cap), exercised with the oracle model; a CI check that the mirror matches its store.
+- [ ] M8 note: what moving the prompt changed, and what the gate refuses.
 
 ### Prompt template for each task
 

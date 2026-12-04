@@ -2,14 +2,26 @@
 
 import asyncio
 import re
+from pathlib import Path
 
 import pytest
 from mcp import Client
 
-from sr_agent.prompts import PROMPT_VERSION, PROMPT_VERSIONS, build_system_prompt
+from sr_agent.prompts import (
+    MIRROR,
+    PROMPT_NAME,
+    PROMPT_VERSION,
+    PROMPT_VERSIONS,
+    build_system_prompt,
+    prompt_deck,
+)
 from sr_db.domain import FailureCode
 from sr_mcp.server import INSTRUCTIONS, create_server
 from sr_mcp.testing import fake_deps
+
+# The prompt as sr_agent.prompts built it with str.format before it moved to promptdeck (T8.1),
+# for today's server instructions, with and without the knowledge tools.
+GOLDEN = Path(__file__).parent / "golden"
 
 
 def server_tool_names() -> set[str]:
@@ -70,3 +82,24 @@ def test_prompt_v2_adds_decision_rules_to_v1() -> None:
 def test_an_unknown_prompt_version_is_refused() -> None:
     with pytest.raises(ValueError, match="v9"):
         build_system_prompt(INSTRUCTIONS, version="v9")
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+@pytest.mark.parametrize("knowledge", [False, True])
+def test_rendering_through_promptdeck_reproduces_the_prompt_byte_for_byte(
+    version: str, knowledge: bool
+) -> None:
+    instructions = (GOLDEN / "server_instructions.txt").read_text(encoding="utf-8")
+    tools = {"get_referral"} | ({"search_knowledge", "get_runbook"} if knowledge else set())
+    suffix = "_knowledge" if knowledge else ""
+    expected = (GOLDEN / f"diagnosis_{version}{suffix}.txt").read_text(encoding="utf-8")
+
+    assert build_system_prompt(instructions, tools, version=version) == expected
+
+
+def test_the_committed_mirror_is_the_store_and_v1_is_active() -> None:
+    deck = prompt_deck()
+
+    assert deck.export_check(MIRROR) == []
+    assert deck.verify() == []
+    assert deck.get(PROMPT_NAME).version == PROMPT_VERSIONS[PROMPT_VERSION] == 1

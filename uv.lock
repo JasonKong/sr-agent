@@ -1353,6 +1353,20 @@ wheels = [
 ]
 
 [[package]]
+name = "promptdeck-lib"
+version = "1.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3b/bc/dcf037d3646b12c7b7dde845afa0a25f1434812f40f91fdadb45127fd942/promptdeck_lib-1.0.1.tar.gz", hash = "sha256:45dfebafff87bb9ab9d9b15841d24b2f0db2c6334624226ca56d9e650f8b31e7", size = 77646, upload-time = "2026-12-04T19:04:26.073Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c0/73/a61f3b084781a4929eb996cd8909124579defa6843da875198120dd9dcc6/promptdeck_lib-1.0.1-py3-none-any.whl", hash = "sha256:d0c4a68cea315eeaea28ffbdc0ec92d662f7df4c75c0156c952c6d992adfe1fe", size = 60724, upload-time = "2026-12-04T19:04:24.338Z" },
+]
+
+[[package]]
 name = "protobuf"
 version = "7.36.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1921,6 +1935,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx2" },
     { name = "mcp" },
+    { name = "promptdeck-lib" },
     { name = "pydantic-settings" },
     { name = "sr-db" },
     { name = "uvicorn" },
@@ -1932,6 +1947,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.120" },
     { name = "httpx2", specifier = ">=2.13" },
     { name = "mcp", specifier = ">=2.3,<2.4" },
+    { name = "promptdeck-lib", specifier = ">=1.0,<2" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
     { name = "sr-db", editable = "packages/db" },
     { name = "uvicorn", specifier = ">=0.54.0" },

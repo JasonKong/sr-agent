@@ -65,6 +65,7 @@ CI (`.github/workflows/ci.yml`) runs `make check`, the web console's check, buil
 - Python 3.12, type hints everywhere, mypy strict. Validate data at boundaries with Pydantic; treat model output as untrusted input.
 - Configuration comes from environment variables, validated at start-up. `.env` is git-ignored and local-only.
 - Every data source goes through an adapter interface, never called directly from tool or agent code.
+- Prompts: the agent's prompts live in promptdeck (ADR 0004), committed as a mirror in `packages/agent/prompts/`. Change one by publishing it to a store and committing `promptdeck export --out packages/agent/prompts`, never by editing the mirror alone; `packages/agent/tests/golden/` freezes the text as it was before the move.
 - Knowledge: ticket phrase banks and styles in `knowledge/ticket_phrases/` and `knowledge/ticket_styles.yaml`; runbooks in `knowledge/runbooks/*.md`. Keep runbooks in step with the simulator; a test checks each names its scenario's evidence.
 - Distractors: one YAML per kind in `distractor_specs/`, mechanics in `distractors.py`; they never change failure labels.
 - Failure scenarios: one YAML per failure code in `packages/simulator/src/sr_simulator/scenarios/`, with the mechanics in `faults.py`. Ground-truth labels go to `var/sim/labels.json`, never to the database.
