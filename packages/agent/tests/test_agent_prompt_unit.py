@@ -11,9 +11,12 @@ from sr_agent.prompts import (
     MIRROR,
     PROMPT_NAME,
     PROMPT_VERSION,
-    PROMPT_VERSIONS,
+    PromptRecord,
     build_system_prompt,
+    parse_prompt,
     prompt_deck,
+    resolve_prompt,
+    system_prompt,
 )
 from sr_db.domain import FailureCode
 from sr_mcp.server import INSTRUCTIONS, create_server
@@ -52,7 +55,7 @@ def test_the_server_instructions_are_included_verbatim() -> None:
 
 def test_the_prompt_is_stable_so_it_can_be_cached() -> None:
     assert build_system_prompt(INSTRUCTIONS) == build_system_prompt(INSTRUCTIONS)
-    assert PROMPT_VERSION == "v1"
+    assert PROMPT_VERSION == "active"
 
 
 def test_the_knowledge_step_appears_only_with_the_knowledge_tools() -> None:
@@ -76,12 +79,65 @@ def test_prompt_v2_adds_decision_rules_to_v1() -> None:
     for rule in ("7 days", "24 hours", "token_expires_at", "as_of"):
         assert rule in v2
         assert rule not in v1
-    assert set(PROMPT_VERSIONS) == {"v1", "v2"}
+    assert v2 == build_system_prompt(INSTRUCTIONS, server_tool_names(), version="2")
 
 
-def test_an_unknown_prompt_version_is_refused() -> None:
-    with pytest.raises(ValueError, match="v9"):
-        build_system_prompt(INSTRUCTIONS, version="v9")
+@pytest.mark.parametrize(
+    ("value", "expected"), [("active", "active"), ("v1", 1), ("v2", 2), ("1", 1), ("12", 12)]
+)
+def test_a_prompt_is_chosen_by_version_number_alias_or_active(
+    value: str, expected: int | str
+) -> None:
+    assert parse_prompt(value) == expected
+
+
+@pytest.mark.parametrize("value", ["v9", "0", "-1", "1.0", "latest", "", "v1 "])
+def test_anything_else_is_refused_by_name(value: str) -> None:
+    with pytest.raises(ValueError, match="prompt version"):
+        parse_prompt(value)
+
+
+def test_a_version_the_store_does_not_have_is_refused() -> None:
+    with pytest.raises(ValueError, match="no version 9"):
+        build_system_prompt(INSTRUCTIONS, version="9")
+
+
+def test_the_record_names_the_version_rendered_and_its_content_hash() -> None:
+    deck = prompt_deck()
+    active = system_prompt(INSTRUCTIONS)
+    v2 = system_prompt(INSTRUCTIONS, version="v2")
+
+    assert active.text == build_system_prompt(INSTRUCTIONS)
+    assert active.record == PromptRecord(
+        name=PROMPT_NAME, version=1, sha256=deck.get(PROMPT_NAME, 1).sha256
+    )
+    assert v2.record == PromptRecord(
+        name=PROMPT_NAME, version=2, sha256=deck.get(PROMPT_NAME, 2).sha256
+    )
+    assert active.record.sha256 != v2.record.sha256
+    assert resolve_prompt("active") == active.record
+    assert resolve_prompt("v2") == v2.record
+
+
+def test_the_record_hash_is_the_templates_so_it_does_not_follow_the_tools() -> None:
+    plain = system_prompt(INSTRUCTIONS, {"get_referral"})
+    knowledge = system_prompt(INSTRUCTIONS, {"get_referral", "search_knowledge", "get_runbook"})
+
+    assert plain.text != knowledge.text
+    assert plain.record == knowledge.record
+
+
+def test_runs_recorded_before_promptdeck_map_to_its_versions_without_a_hash() -> None:
+    assert PromptRecord.legacy("v2") == PromptRecord(name=PROMPT_NAME, version=2, sha256=None)
+    with pytest.raises(ValueError, match="v7"):
+        PromptRecord.legacy("v7")
+
+
+def test_the_label_shows_name_version_and_a_short_hash() -> None:
+    record = resolve_prompt("v1")
+    assert record.sha256 is not None
+    assert record.label == f"{PROMPT_NAME}@1 sha256 {record.sha256[:12]}"
+    assert PromptRecord.legacy("v1").label == f"{PROMPT_NAME}@1"
 
 
 @pytest.mark.parametrize("version", ["v1", "v2"])
@@ -102,4 +158,4 @@ def test_the_committed_mirror_is_the_store_and_v1_is_active() -> None:
 
     assert deck.export_check(MIRROR) == []
     assert deck.verify() == []
-    assert deck.get(PROMPT_NAME).version == PROMPT_VERSIONS[PROMPT_VERSION] == 1
+    assert deck.get(PROMPT_NAME).version == resolve_prompt(PROMPT_VERSION).version == 1

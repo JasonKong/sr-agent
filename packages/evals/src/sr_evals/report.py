@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from sr_agent.prompts import PromptRecord
 from sr_evals.compare import sign_test, verdict
 from sr_evals.scorers import CaseScore
 
@@ -164,13 +165,19 @@ class EvalReport(BaseModel):
     case_set: str
     model: str
     effort: str
-    prompt_version: str
+    prompt_version: str  # `vN`, N being the version of `prompt`; reports before T8.2: v1 or v2
+    prompt: PromptRecord | None = None  # name, version and hash; None before T8.2
     flags: dict[str, Any]
     git_commit: str
     duration_s: float
     metrics: Metrics
     scores: list[CaseScore]
     comparison: Comparison | None
+
+
+def prompt_label(report: EvalReport) -> str:
+    """The prompt as the report names it: the record with its hash, or the old label."""
+    return report.prompt.label if report.prompt else report.prompt_version
 
 
 def compare(current: EvalReport, previous: EvalReport) -> Comparison:
@@ -216,7 +223,7 @@ def render_comparison(current: EvalReport, previous: EvalReport) -> str:
     def config(r: EvalReport) -> list[str]:
         return [
             f"`{r.model}` ({r.effort})",
-            r.prompt_version,
+            prompt_label(r),
             "off" if r.flags.get("no_rag") else "on",
             str(r.flags.get("tool_descriptions", "v1")),
         ]
@@ -314,7 +321,7 @@ def render_markdown(report: EvalReport) -> str:
     lines = [
         f"# Eval report {report.report_id}",
         "",
-        f"Model `{report.model}` (effort {report.effort}), prompt {report.prompt_version}, "
+        f"Model `{report.model}` (effort {report.effort}), prompt {prompt_label(report)}, "
         f"dataset {report.dataset_version} ({report.case_set}, {m.cases} cases), "
         f"commit `{report.git_commit}`, {report.created_at}, {report.duration_s:.0f} s.",
     ]

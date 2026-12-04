@@ -1,4 +1,4 @@
-.PHONY: install check lint typecheck test fmt db-up db-down db-reset migrate db-roles db-auditor seed ingest mcp mcp-http api web-install web-check web-dev web-e2e test-integration demo
+.PHONY: install check lint typecheck test fmt db-up db-down db-reset migrate db-roles db-auditor seed ingest mcp mcp-http api web-install web-check web-dev web-e2e test-integration prompts demo
 
 # `make demo start`, `make demo start oracle`, `make demo stop`, `make demo status`: the
 # words after `demo` go to scripts/demo.sh, and do nothing as make targets of their own.
@@ -61,6 +61,15 @@ seed: ## Replace simulator data with the default generated world (DESIGN.md 3.6)
 
 ingest: ## Chunk, mask and embed tickets and runbooks for retrieval (after make seed)
 	uv run sr-ingest
+
+# The store to publish prompt changes to (ADR 0004). Built from the committed mirror and
+# brought up to date with it on every run; it never replaces the mirror, which the agent reads.
+PROMPTDECK_DSN ?= sqlite:///var/promptdeck.db
+prompts: ## Build var/promptdeck.db from packages/agent/prompts (publish there, then export)
+	mkdir -p var
+	PROMPTDECK_DSN=$(PROMPTDECK_DSN) uv run promptdeck migrate
+	PROMPTDECK_DSN=$(PROMPTDECK_DSN) uv run promptdeck import packages/agent/prompts --restore
+	PROMPTDECK_DSN=$(PROMPTDECK_DSN) uv run promptdeck export --out packages/agent/prompts --check
 
 test-integration: ## Tests that need the local Postgres (run make db-up first)
 	uv run pytest -m integration

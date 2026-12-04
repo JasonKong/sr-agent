@@ -668,7 +668,7 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
 | Refusal fallback | On by default where the model accepts it (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`; `SRA_FALLBACK=off` disables it). Each turn records the model that served it | A false-positive safety classification becomes a retry, not a failure. The evaluation must see when another model answered |
 | System prompt | The agent's own, kept in promptdeck as `sr-agent/diagnosis` (ADR 0004), plus the MCP server's `instructions` and the root-cause codes as variables | The evaluation tunes the agent's prompt (T5.1). The domain description stays in one place, the server |
 | Failures of the services | Raised (`ModelUnavailable`, `ToolsUnavailable`), not reported as an outcome. `sra` checks model credentials before connecting | An unreachable server or a bad key says nothing about the referral. The SDK reports missing credentials only when it builds the first request |
-| Run record | `AgentRun`: answer, outcome, tool calls with arguments and timings, tokens (with cache reads and writes), the model that served each turn, prompt version and transcript | The raw material for evaluation metrics (T3.4) and the audit log (T5.3) |
+| Run record | `AgentRun`: answer, outcome, tool calls with arguments and timings, tokens (with cache reads and writes), the model that served each turn, the prompt's name, version and hash (`PromptRecord`), and transcript | The raw material for evaluation metrics (T3.4) and the audit log (T5.3) |
 | Logs | One JSON line per run, model call and tool call on stderr, with the run id as `correlation_id`, never content | Same rule as the MCP server's call log |
 
 **Answer checks (T3.2)**
@@ -683,7 +683,12 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
 
 **Prompt and tool-description variants (T5.1)**
 
-- **Prompt versions** live in promptdeck as versions 1 and 2 of `sr-agent/diagnosis`, committed in `packages/agent/prompts/` (ADR 0004). They are chosen with `SRA_PROMPT`, `sra ask --prompt` or `sr-evals run --prompt`. Every run and report records which.
+- **Prompt versions** live in promptdeck as versions 1 and 2 of `sr-agent/diagnosis`, committed in `packages/agent/prompts/` (ADR 0004).
+  - `SRA_PROMPT`, `sra ask --prompt` and `sr-evals run --prompt` take a version number, `active`, or the aliases `v1` and `v2`. The default is `active`, the version the store marks active (version 1). A version the store does not have stops the command before it connects.
+  - Every run records the prompt's name, version and content hash (`PromptRecord`, T8.2), and so do the audit log, the API and the agent's JSON log. Reports record it too, and keep `prompt_version` as `vN`. Runs and reports from before T8.2 load as the version their label names, with no hash.
+  - `sr-evals run` resolves `active` once, so every case in a run uses the same version.
+  - The knowledge step is pinned to its version 1, so the diagnosis prompt's record identifies the whole system prompt. A new version of the step is a code change.
+  - `make prompts` builds `var/promptdeck.db` from the mirror, as the store to publish a change to before `promptdeck export --out packages/agent/prompts`.
   - `v1` is the baseline.
   - `v2` adds explicit decision rules from the scenario catalogue (section 3.4), where v1 leaves the thresholds and comparisons to the model:
     - "now" is `as_of`;
@@ -714,7 +719,7 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
 
 - **Migration 0007** adds the `audit` schema.
   - **`audit.diagnosis`** (`dx_<run id>`) holds:
-    - the user, the masked question, the models that served each turn and the prompt version;
+    - the user, the masked question, the models that served each turn, and the prompt's name, version and hash (migration 0008, T8.2; rows written before it name the diagnosis prompt and have no hash);
     - the outcome, the diagnosis, and every tool call with its timing and result size;
     - repairs, dropped evidence, redaction counts and safety flags;
     - tokens per kind and per turn, cost and latency.

@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from mcp import Client
 
+from sr_agent.loop import AgentRun
+from sr_agent.prompts import resolve_prompt
 from sr_agent.toolbox import McpToolbox, open_toolbox
 from sr_evals.cli import SMOKE, main, select_cases
 from sr_evals.dataset import DATASET_V1, DATASETS, load_dataset
@@ -107,9 +109,32 @@ def test_the_prompt_and_tool_descriptions_are_recorded(labels: Path, tmp_path: P
     [path] = list((tmp_path / "r").glob("*.json"))
     report = EvalReport.model_validate_json(path.read_text())
     assert report.prompt_version == "v2"
+    assert report.prompt == resolve_prompt("v2")
     assert report.flags["tool_descriptions"] == "v2"
     [run] = list((tmp_path / "runs").glob("*/F07-1.json"))
-    assert '"prompt_version": "v2"' in run.read_text()
+    assert AgentRun.model_validate_json(run.read_text()).prompt == resolve_prompt("v2")
+    assert f"prompt {resolve_prompt('v2').label}," in path.with_suffix(".md").read_text()
+
+
+def test_the_active_prompt_is_recorded_as_the_version_it_resolved_to(
+    labels: Path, tmp_path: Path
+) -> None:
+    argv = ["run", "--dry-run", "--cases", "F07-1", "--labels", str(labels)]
+    argv += ["--reports-dir", str(tmp_path / "r"), "--runs-dir", str(tmp_path / "runs")]
+    assert main(argv, connect=in_process) == 0
+
+    [path] = list((tmp_path / "r").glob("*.json"))
+    report = EvalReport.model_validate_json(path.read_text())
+    assert report.prompt_version == "v1"
+    assert report.prompt == resolve_prompt("active")
+
+
+def test_a_prompt_version_the_store_does_not_have_stops_before_connecting(
+    labels: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv = ["run", "--dry-run", "--cases", "F07-1", "--labels", str(labels), "--prompt", "9"]
+    assert main(argv, connect=must_not_connect) == 2
+    assert "no version 9" in capsys.readouterr().err
 
 
 def test_the_model_settings_and_cost_cap_are_recorded(labels: Path, tmp_path: Path) -> None:

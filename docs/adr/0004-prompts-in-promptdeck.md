@@ -39,7 +39,12 @@ dependency.
 - **Selecting a version, and the run record (T8.2).**
   - `SRA_PROMPT` and `--prompt` take a version number or `active`. `v1` and `v2` remain aliases
     for 1 and 2.
-  - A run records the prompt's name, version and content hash instead of a label.
+  - A run records the prompt's name, version and content hash instead of a label. The hash is
+    the template's, so the record does not change with the server instructions.
+  - Runs, audit rows and reports from before T8.2 keep working: `v1` and `v2` map to versions 1
+    and 2, with no hash.
+  - The knowledge step is pinned to version 1 rather than followed to its active version, so the
+    diagnosis prompt's record identifies the whole system prompt.
 - **The evaluation gate (T8.3).**
   - `sr-evals` registers the diagnosis suite with promptdeck, so `promptdeck publish` measures a
     candidate on the smoke set before it can become active.

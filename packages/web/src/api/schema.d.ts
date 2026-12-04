@@ -143,8 +143,7 @@ export interface components {
       model: string;
       /** Served By */
       served_by: string[];
-      /** Prompt Version */
-      prompt_version: string;
+      prompt: components["schemas"]["PromptRecord"];
       /** Turns */
       turns: number;
       /** Tool Calls */
@@ -245,6 +244,21 @@ export interface components {
       confidence: string | null;
       /** Summary */
       summary: string | null;
+    };
+    /**
+     * PromptRecord
+     * @description The prompt a run used: promptdeck's run record (C5), name, version and content hash.
+     *
+     *     The hash is the template's, so equal records mean equal prompts whatever the variables.
+     *     It is None for runs recorded before T8.2, which kept only a label.
+     */
+    PromptRecord: {
+      /** Name */
+      name: string;
+      /** Version */
+      version: number;
+      /** Sha256 */
+      sha256?: string | null;
     };
     /** ToolCallRecord */
     ToolCallRecord: {

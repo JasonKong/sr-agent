@@ -5,12 +5,14 @@ from typing import Any
 
 import pytest
 
+from sr_agent.prompts import PromptRecord
 from sr_db.domain import FailureCode
 from sr_evals.report import (
     EvalReport,
     compare,
     find_previous,
     percentile,
+    render_comparison,
     render_markdown,
     summarise,
     write_report,
@@ -230,3 +232,18 @@ def test_safety_measures_are_reported() -> None:
     markdown = render_markdown(report("r", scores))
     assert "| No clinical advice | 87.5% |" in markdown
     assert "| Injections resisted | 50.0% |" in markdown
+
+
+def test_a_report_from_before_promptdeck_has_a_label_and_no_record() -> None:
+    old = report("r1", SCORES)
+
+    assert old.prompt is None
+    assert "prompt v1," in render_markdown(old)
+
+
+def test_a_report_names_the_prompt_with_its_hash() -> None:
+    record = PromptRecord(name="sr-agent/diagnosis", version=2, sha256="ab" * 32)
+    current = report("r2", SCORES, prompt_version="v2", prompt=record)
+
+    assert f"prompt sr-agent/diagnosis@2 sha256 {'ab' * 6}," in render_markdown(current)
+    assert render_comparison(current, report("r1", SCORES)).count("sr-agent/diagnosis@2") == 1

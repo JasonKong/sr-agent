@@ -37,7 +37,7 @@ from sr_agent.loop import (
     run_agent,
 )
 from sr_agent.model import Effort, ModelClient, ModelUnavailable, TokenUsage
-from sr_agent.prompts import PROMPT_VERSIONS
+from sr_agent.prompts import prompt_selector, resolve_prompt
 from sr_agent.settings import AgentSettings
 from sr_agent.toolbox import Toolbox, ToolsUnavailable, connect_http
 
@@ -80,7 +80,7 @@ class Trace:
     def __call__(self, event: AgentEvent) -> None:
         match event:
             case RunStarted():
-                line = f"sra · {event.model} · run {event.run_id}"
+                line = f"sra · {event.model} · {event.prompt.label} · run {event.run_id}"
             case ModelCalled():
                 line = (
                     f"  turn {event.turn} · {event.stop_reason} · "
@@ -119,7 +119,11 @@ def _parser() -> argparse.ArgumentParser:
         help="default SRA_THINKING_DISPLAY or omitted; summarized thinking costs the same",
     )
     ask.add_argument("--mcp-url", help="default SRA_MCP_URL or http://127.0.0.1:8765/mcp")
-    ask.add_argument("--prompt", choices=sorted(PROMPT_VERSIONS), help="default SRA_PROMPT or v1")
+    ask.add_argument(
+        "--prompt",
+        type=prompt_selector,
+        help="version number, v1, v2 or active (default SRA_PROMPT or active)",
+    )
     ask.add_argument("--max-tool-calls", type=int, help="default SRA_MAX_TOOL_CALLS or 8")
     ask.add_argument("--time-limit", type=float, help="seconds; default SRA_TIME_LIMIT_S or 60")
     ask.add_argument("--json", action="store_true", help="print the whole run as JSON")
@@ -199,6 +203,11 @@ def main(
         settings = AgentSettings()
     except ValidationError as error:
         print(f"sra: invalid configuration: {error}", file=sys.stderr)
+        return 2
+    try:
+        resolve_prompt(getattr(args, "prompt", None) or settings.prompt)
+    except ValueError as error:
+        print(f"sra: {error}", file=sys.stderr)
         return 2
     if args.command == "serve":
         return _serve(args, settings)

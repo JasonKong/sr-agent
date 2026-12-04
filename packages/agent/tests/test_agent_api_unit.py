@@ -14,6 +14,7 @@ from mcp import Client
 from sr_agent.api import create_app
 from sr_agent.audit import MemoryAudit
 from sr_agent.model import ModelClient
+from sr_agent.prompts import resolve_prompt
 from sr_agent.testing import FakeModel, answer, reply, tool_use
 from sr_agent.toolbox import McpToolbox, ToolsUnavailable, open_toolbox
 from sr_mcp.server import create_server
@@ -60,7 +61,20 @@ def test_a_question_is_diagnosed_audited_and_returned() -> None:
     assert body["diagnosis"]["summary"] == "Nothing failed today."
     assert body["question"] == "Patient [REDACTED]: anything fail?"
     assert [c["name"] for c in body["tool_calls"]] == ["list_failed_referrals"]
+    assert body["prompt"] == resolve_prompt("active").model_dump()
     assert audit.get(body["id"]) is not None
+
+
+def test_the_api_runs_the_prompt_version_it_was_given() -> None:
+    client, _ = app_with(prompt_version="v2")
+    body = client.post("/diagnoses", json={"question": "Anything fail today?"}).json()
+
+    assert body["prompt"] == resolve_prompt("v2").model_dump()
+
+
+def test_a_prompt_version_the_store_does_not_have_stops_the_app_at_start() -> None:
+    with pytest.raises(ValueError, match="no version 9"):
+        app_with(prompt_version="9")
 
 
 def test_a_referral_id_is_added_to_the_question() -> None:
@@ -216,6 +230,7 @@ def test_the_openapi_schema_describes_the_console_contract() -> None:
     assert {"DiagnosisRequest", "DiagnosisResponse", "Feedback", "HistoryItem"} <= set(
         schema["components"]["schemas"]
     )
+    assert set(schema["components"]["schemas"]["PromptRecord"]["required"]) == {"name", "version"}
 
 
 def test_history_limits_are_validated() -> None:

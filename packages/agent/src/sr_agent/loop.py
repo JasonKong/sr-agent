@@ -31,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, computed_field, model_validator
 
 from sr_agent.diagnosis import AnswerCheck, Diagnosis, check_answer, ids_in, model_output_schema
 from sr_agent.model import (
@@ -44,7 +44,7 @@ from sr_agent.model import (
     ToolUse,
 )
 from sr_agent.pricing import cost_usd
-from sr_agent.prompts import PROMPT_VERSION, build_system_prompt
+from sr_agent.prompts import PROMPT_VERSION, PromptRecord, system_prompt
 from sr_agent.safety import clinical_advice, mask_identifiers, scrub_question
 from sr_agent.toolbox import Toolbox
 
@@ -101,7 +101,7 @@ class AgentRun(BaseModel):
     outcome: Outcome
     model: str  # requested
     served_by: list[str]  # the model that served each turn
-    prompt_version: str
+    prompt: PromptRecord  # the diagnosis prompt's name, version and hash (T8.2)
     turns: int
     repairs: int  # answers sent back for correction
     dropped_evidence: list[str]  # cited ids that never resolved, removed from the diagnosis
@@ -113,6 +113,15 @@ class AgentRun(BaseModel):
     turn_usage: list[TurnUsage]
     duration_ms: float
     transcript: list[Message]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy_prompt(cls, data: Any) -> Any:
+        """Runs stored before T8.2 carry a `prompt_version` label instead of a record."""
+        if isinstance(data, dict) and "prompt" not in data and "prompt_version" in data:
+            data = dict(data)
+            data["prompt"] = PromptRecord.legacy(data.pop("prompt_version"))
+        return data
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -134,6 +143,7 @@ class RunStarted:
     run_id: str
     model: str
     limits: Limits
+    prompt: PromptRecord
 
 
 @dataclass(frozen=True)
@@ -168,7 +178,11 @@ def json_log(event: AgentEvent) -> None:
     match event:
         case RunStarted():
             record |= {"event": "agent_run_started", "model": event.model}
-            record |= {"prompt_version": PROMPT_VERSION} | asdict(event.limits)
+            record |= {
+                "prompt_name": event.prompt.name,
+                "prompt_version": event.prompt.version,
+                "prompt_sha256": event.prompt.sha256,
+            } | asdict(event.limits)
         case ModelCalled():
             record |= {
                 "event": "model_call",
@@ -250,9 +264,10 @@ async def run_agent(
     run_id = uuid.uuid4().hex[:12]
     started = clock()
     tools = toolbox.specs()
-    system = build_system_prompt(
+    rendered = system_prompt(
         toolbox.instructions, {t["name"] for t in tools}, version=prompt_version
     )
+    system, prompt = rendered.text, rendered.record
     schema = model_output_schema()
     question, question_redactions = scrub_question(question)
     messages: list[Message] = [{"role": "user", "content": question}]
@@ -265,7 +280,7 @@ async def run_agent(
     flags: list[str] = []
     repairs = 0
     output_redactions = 0
-    observe(RunStarted(run_id, model.name, limits))
+    observe(RunStarted(run_id, model.name, limits, prompt))
 
     def finish(outcome: Outcome, diagnosis: Diagnosis | None = None) -> AgentRun:
         nonlocal output_redactions
@@ -278,7 +293,7 @@ async def run_agent(
             outcome=outcome,
             model=model.name,
             served_by=served_by,
-            prompt_version=prompt_version,
+            prompt=prompt,
             turns=len(served_by),
             repairs=repairs,
             dropped_evidence=dropped,

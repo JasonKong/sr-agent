@@ -78,6 +78,32 @@ def test_json_prints_the_whole_run(capsys: pytest.CaptureFixture[str]) -> None:
     assert run.diagnosis.summary == "No referrals failed in the last day."
 
 
+def test_ask_runs_the_prompt_version_it_is_given(capsys: pytest.CaptureFixture[str]) -> None:
+    argv = ["ask", "Anything fail today?", "--json", "--prompt", "2"]
+    code = main(argv, model=script(), connect=in_process)
+
+    run = AgentRun.model_validate_json(capsys.readouterr().out)
+    assert code == 0
+    assert (run.prompt.name, run.prompt.version) == ("sr-agent/diagnosis", 2)
+
+
+def test_a_prompt_version_the_store_does_not_have_stops_before_connecting(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code = main(["ask", "q", "--prompt", "9"], model=script(), connect=must_not_connect)
+
+    assert code == 2
+    assert "no version 9" in capsys.readouterr().err
+
+
+def test_a_malformed_prompt_version_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(["ask", "q", "--prompt", "latest"], model=script(), connect=must_not_connect)
+
+    assert stopped.value.code == 2
+    assert "--prompt" in capsys.readouterr().err
+
+
 def test_an_incomplete_run_says_why_and_exits_3(capsys: pytest.CaptureFixture[str]) -> None:
     model = FakeModel(*[reply(tool_use("list_failed_referrals")) for _ in range(3)], answer())
     code = main(["ask", "q", "--max-tool-calls", "2"], model=model, connect=in_process)
@@ -134,6 +160,7 @@ def test_settings_have_safe_defaults_and_read_the_environment(
     )
     assert defaults.anthropic_api_key is None
     assert defaults.thinking_display == "omitted"
+    assert defaults.prompt == "active"
 
     monkeypatch.setenv("SRA_MODEL", "claude-sonnet-5-5")
     monkeypatch.setenv("SRA_EFFORT", "low")
@@ -142,6 +169,20 @@ def test_settings_have_safe_defaults_and_read_the_environment(
     assert changed.model == "claude-sonnet-5-5"
     assert changed.effort == "low"
     assert changed.anthropic_api_key is None  # an empty placeholder in .env means "not set"
+
+
+@pytest.mark.parametrize("value", ["2", "v2", "active"])
+def test_the_prompt_setting_takes_a_version_number_alias_or_active(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("SRA_PROMPT", value)
+    assert AgentSettings().prompt == value
+
+
+def test_settings_reject_a_malformed_prompt_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SRA_PROMPT", "latest")
+    with pytest.raises(ValueError, match="prompt version"):
+        AgentSettings()
 
 
 def test_settings_reject_an_unknown_effort(monkeypatch: pytest.MonkeyPatch) -> None:

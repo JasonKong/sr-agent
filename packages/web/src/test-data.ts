@@ -32,7 +32,11 @@ export function diagnosisResponse(overrides: Partial<DiagnosisResponse> = {}): D
     },
     model: "claude-opus-5-5",
     served_by: ["claude-opus-5-5"],
-    prompt_version: "v1",
+    prompt: {
+      name: "sr-agent/diagnosis",
+      version: 1,
+      sha256: "add8bab849afc1939e1da28f805bdac43c8b1ca78099310f3953f9eb5d1b399c",
+    },
     turns: 4,
     tool_calls: [],
     duration_ms: 14200,

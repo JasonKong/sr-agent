@@ -21,6 +21,7 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 from sr_agent.loop import AgentRun
+from sr_agent.prompts import PromptRecord
 from sr_db.domain import FailureCode
 
 
@@ -119,15 +120,15 @@ class MemoryAudit:
 
 _INSERT = """
 INSERT INTO audit.diagnosis (
-    id, user_ref, question, model, served_by, prompt_version, outcome, diagnosis, tool_calls,
-    turns, repairs, dropped_evidence, question_redactions, output_redactions, safety_flags,
-    input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, turn_usage, cost_usd,
-    latency_ms, created_at)
-VALUES (%(id)s, %(user)s, %(question)s, %(model)s, %(served_by)s, %(prompt_version)s,
-    %(outcome)s, %(diagnosis)s, %(tool_calls)s, %(turns)s, %(repairs)s, %(dropped)s,
-    %(question_redactions)s, %(output_redactions)s, %(safety_flags)s, %(input)s,
-    %(cache_write)s, %(cache_read)s, %(output)s, %(turn_usage)s, %(cost)s, %(latency)s,
-    %(created_at)s)
+    id, user_ref, question, model, served_by, prompt_name, prompt_version, prompt_sha256,
+    outcome, diagnosis, tool_calls, turns, repairs, dropped_evidence, question_redactions,
+    output_redactions, safety_flags, input_tokens, cache_write_tokens, cache_read_tokens,
+    output_tokens, turn_usage, cost_usd, latency_ms, created_at)
+VALUES (%(id)s, %(user)s, %(question)s, %(model)s, %(served_by)s, %(prompt_name)s,
+    %(prompt_version)s, %(prompt_sha256)s, %(outcome)s, %(diagnosis)s, %(tool_calls)s,
+    %(turns)s, %(repairs)s, %(dropped)s, %(question_redactions)s, %(output_redactions)s,
+    %(safety_flags)s, %(input)s, %(cache_write)s, %(cache_read)s, %(output)s, %(turn_usage)s,
+    %(cost)s, %(latency)s, %(created_at)s)
 """
 
 
@@ -157,7 +158,9 @@ class PostgresAudit:
                     "question": run.question,
                     "model": run.model,
                     "served_by": _json(run.served_by),
-                    "prompt_version": run.prompt_version,
+                    "prompt_name": run.prompt.name,
+                    "prompt_version": f"v{run.prompt.version}",
+                    "prompt_sha256": run.prompt.sha256,
                     "outcome": run.outcome,
                     "diagnosis": _json(data["diagnosis"]) if run.diagnosis else None,
                     "tool_calls": _json(data["tool_calls"]),
@@ -198,7 +201,11 @@ class PostgresAudit:
             outcome=row["outcome"],
             model=row["model"],
             served_by=row["served_by"],
-            prompt_version=row["prompt_version"],
+            prompt=PromptRecord(
+                name=row["prompt_name"],
+                version=int(row["prompt_version"].removeprefix("v")),
+                sha256=row["prompt_sha256"],
+            ),
             turns=row["turns"],
             repairs=row["repairs"],
             dropped_evidence=row["dropped_evidence"],

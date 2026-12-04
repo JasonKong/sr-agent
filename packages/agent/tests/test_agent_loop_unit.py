@@ -9,8 +9,9 @@ from typing import Any
 import pytest
 
 from sr_agent.diagnosis import model_output_schema
-from sr_agent.loop import AgentEvent, Limits, ToolCalled, json_log, run_agent
+from sr_agent.loop import AgentEvent, AgentRun, Limits, ToolCalled, json_log, run_agent
 from sr_agent.model import ModelReply, ModelRequest, TokenUsage
+from sr_agent.prompts import PROMPT_NAME, PromptRecord, resolve_prompt
 from sr_agent.testing import (
     FakeClock,
     FakeModel,
@@ -347,6 +348,16 @@ def test_observers_see_each_model_and_tool_call() -> None:
     assert tool_event.record.arguments == {"referral_id": "GR-1"}
 
 
+def test_the_json_log_names_the_prompt_the_run_used_not_the_default(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    result = run(FakeModel(answer()), toolbox(), observe=json_log, prompt_version="v2")
+
+    started = json.loads(capsys.readouterr().err.splitlines()[0])
+    assert started["event"] == "agent_run_started"
+    assert (started["prompt_version"], started["prompt_sha256"]) == (2, result.prompt.sha256)
+
+
 def test_the_json_log_carries_the_correlation_id_but_no_content(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -367,6 +378,9 @@ def test_the_json_log_carries_the_correlation_id_but_no_content(
         "agent_run_finished",
     ]
     assert all(line["correlation_id"] == result.run_id for line in lines)
+    assert lines[0]["prompt_name"] == PROMPT_NAME
+    assert lines[0]["prompt_version"] == 1
+    assert lines[0]["prompt_sha256"] == result.prompt.sha256
     assert lines[2]["tool"] == "get_referral"
     assert lines[-1]["outcome"] == "answered"
     for content in (QUESTION, secret_result, "GR-777", "the final answer"):
@@ -396,12 +410,32 @@ def test_the_prompt_follows_the_tools_the_run_has() -> None:
     assert "search_knowledge" in model.requests[0].system
 
 
-def test_the_run_records_the_prompt_version_it_used() -> None:
+def test_the_run_records_the_prompt_name_version_and_hash_it_used() -> None:
     model = FakeModel(answer())
     result = run(model, toolbox(), prompt_version="v2")
 
-    assert result.prompt_version == "v2"
+    assert result.prompt == resolve_prompt("v2")
+    assert result.prompt.name == PROMPT_NAME
+    assert result.prompt.version == 2
+    assert result.prompt.sha256 is not None
     assert "7 days" in model.requests[0].system
+
+
+def test_by_default_the_run_uses_the_active_version() -> None:
+    result = run(FakeModel(answer()), toolbox())
+
+    assert result.prompt == resolve_prompt("active")
+    assert result.prompt.version == 1
+
+
+def test_a_run_stored_before_promptdeck_still_loads() -> None:
+    stored = run(FakeModel(answer()), toolbox()).model_dump(mode="json")
+    del stored["prompt"]
+    stored["prompt_version"] = "v2"
+
+    loaded = AgentRun.model_validate(stored)
+
+    assert loaded.prompt == PromptRecord(name=PROMPT_NAME, version=2, sha256=None)
 
 
 def test_identifiers_in_the_question_never_reach_the_model() -> None:

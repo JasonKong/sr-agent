@@ -1,16 +1,31 @@
 """The audit schema: only the auditor role writes and reads it, and it can do nothing else."""
 
+import shutil
+from pathlib import Path
+
 import psycopg
 import pytest
 from psycopg import errors, sql
 
 from sr_db.cli import main
+from sr_db.migrate import MIGRATIONS_DIR, migrate
 from sr_db.testing import READER_PASSWORD
 
 pytestmark = pytest.mark.integration
 
 AUDITOR = "sr_test_auditor"
 ROW = """
+INSERT INTO audit.diagnosis (
+    id, user_ref, question, model, served_by, prompt_name, prompt_version, prompt_sha256,
+    outcome, diagnosis, tool_calls, turns, repairs, dropped_evidence, question_redactions,
+    output_redactions, safety_flags, input_tokens, cache_write_tokens, cache_read_tokens,
+    output_tokens, turn_usage, cost_usd, latency_ms, created_at)
+VALUES ('dx_0123456789ab', 'demo', 'Why?', 'm', '[]', 'sr-agent/diagnosis', 'v1', NULL,
+    'answered', '{}', '[]', 2, 0, '[]', 0, 0, '[]', 1, 2, 3, 4, '[]', 0.01, 1200.5,
+    '2026-10-05T00:00:00Z')
+"""
+# The same diagnosis as the agent wrote it before migration 0008: a label, no prompt name.
+ROW_BEFORE_0008 = """
 INSERT INTO audit.diagnosis (
     id, user_ref, question, model, served_by, prompt_version, outcome, diagnosis, tool_calls,
     turns, repairs, dropped_evidence, question_redactions, output_redactions, safety_flags,
@@ -103,3 +118,28 @@ def test_create_auditor_makes_a_login_that_can_only_audit(
         assert auditor.execute("SELECT count(*) FROM audit.diagnosis").fetchone() == (1,)
         with pytest.raises(errors.InsufficientPrivilege):
             auditor.execute("SELECT count(*) FROM hub.clinic")
+
+
+def test_rows_from_before_0008_name_the_diagnosis_prompt_and_have_no_hash(
+    conn: psycopg.Connection, tmp_path: Path
+) -> None:
+    for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        if path.name < "0008":
+            shutil.copy(path, tmp_path / path.name)
+    migrate(conn, tmp_path)
+    conn.execute(ROW_BEFORE_0008)
+
+    migrate(conn, MIGRATIONS_DIR)
+
+    stored = conn.execute("SELECT prompt_name, prompt_version, prompt_sha256 FROM audit.diagnosis")
+    assert stored.fetchone() == ("sr-agent/diagnosis", "v1", None)
+    conn.execute("DELETE FROM audit.diagnosis")
+    with pytest.raises(errors.NotNullViolation):
+        conn.execute(ROW_BEFORE_0008)  # new rows must name their prompt
+
+
+def test_a_prompt_hash_must_be_a_sha256(migrated: psycopg.Connection) -> None:
+    migrated.execute(ROW)
+    migrated.execute("UPDATE audit.diagnosis SET prompt_sha256 = %s", ("a" * 64,))
+    with pytest.raises(errors.CheckViolation), migrated.transaction():
+        migrated.execute("UPDATE audit.diagnosis SET prompt_sha256 = 'not-a-hash'")

@@ -9,6 +9,7 @@ from psycopg import sql
 from sr_agent.audit import Feedback, PostgresAudit
 from sr_agent.loop import AgentRun, run_agent
 from sr_agent.model import TokenUsage
+from sr_agent.prompts import PROMPT_NAME, PromptRecord
 from sr_agent.testing import FakeModel, FakeToolbox, answer, reply, tool_use
 from sr_agent.toolbox import ToolOutcome
 from sr_db.testing import READER_PASSWORD
@@ -54,6 +55,9 @@ def test_runs_round_trip_with_history_and_feedback(
         assert record.run.diagnosis is not None
         assert record.run.tool_calls[0].name == "get_referral"
         assert [(f.rating, f.comment) for f in record.feedback] == [("UP", "spot on")]
+        assert record.run.prompt.name == PROMPT_NAME
+        assert record.run.prompt.version == 1
+        assert record.run.prompt.sha256 is not None
         assert [h.id for h in audit.history("demo", limit=10)] == [second, first]
         assert audit.get("dx_000000000000") is None
     finally:
@@ -61,3 +65,25 @@ def test_runs_round_trip_with_history_and_feedback(
 
     stored = migrated.execute("SELECT question, input_tokens FROM audit.diagnosis").fetchall()
     assert ("Patient [REDACTED]: why?", 10) in stored  # masked before it was ever stored
+
+
+def test_a_diagnosis_audited_before_promptdeck_reads_back_without_a_hash(
+    auditor_url: str, migrated: psycopg.Connection
+) -> None:
+    audit = PostgresAudit(auditor_url)
+    key = audit.record(a_run("Recorded before T8.2?"), user="demo")
+    # What a row written before migration 0008 looks like: a label, the name the migration
+    # filled in, and no hash.
+    migrated.execute(
+        "UPDATE audit.diagnosis SET prompt_version = 'v2', prompt_sha256 = NULL WHERE id = %s",
+        (key,),
+    )
+
+    record = audit.get(key)
+
+    assert record is not None
+    assert record.run.prompt == PromptRecord(name=PROMPT_NAME, version=2, sha256=None)
+    stored = migrated.execute(
+        "SELECT prompt_name, prompt_version FROM audit.diagnosis WHERE id = %s", (key,)
+    ).fetchone()
+    assert stored == (PROMPT_NAME, "v2")

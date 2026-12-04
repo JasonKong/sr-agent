@@ -13,6 +13,7 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from sr_agent.model import Effort
+from sr_agent.prompts import PROMPT_VERSION, prompt_selector
 
 
 class AgentSettings(BaseSettings):
@@ -20,7 +21,8 @@ class AgentSettings(BaseSettings):
 
     model: str = "claude-opus-5-5"
     effort: Effort = "medium"
-    prompt: str = "v1"  # system prompt version (sr_agent.prompts.PROMPT_VERSIONS)
+    # The diagnosis prompt: a version number, v1, v2 or active (sr_agent.prompts.parse_prompt).
+    prompt: str = PROMPT_VERSION
     # Retry a classifier refusal on another model in the same call ("off" to disable).
     fallback: Literal["default", "off"] = "default"
     # "summarized" returns readable summaries of the model's thinking, at the same cost.
@@ -38,6 +40,11 @@ class AgentSettings(BaseSettings):
     max_tool_calls: int = Field(default=8, ge=1)
     time_limit_s: float = Field(default=60.0, gt=0)
     token_budget: int = Field(default=200_000, ge=1_000)
+
+    @field_validator("prompt")
+    @classmethod
+    def _known_prompt(cls, value: str) -> str:
+        return prompt_selector(value)
 
     @field_validator(
         "mcp_token", "anthropic_api_key", "audit_database_url", "api_token", mode="before"

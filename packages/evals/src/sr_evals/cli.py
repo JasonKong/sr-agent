@@ -34,7 +34,7 @@ from sr_agent.audit import MemoryAudit
 from sr_agent.loop import AgentRun, Limits
 from sr_agent.model import Effort, ModelClient, ModelUnavailable
 from sr_agent.model_profiles import profile_for
-from sr_agent.prompts import PROMPT_VERSIONS
+from sr_agent.prompts import prompt_selector, resolve_prompt
 from sr_agent.settings import AgentSettings
 from sr_agent.toolbox import (
     MINIMAL_DESCRIPTIONS,
@@ -180,6 +180,12 @@ def _run(args: argparse.Namespace, connect: Connect) -> int:
             "sr-evals: set MCP_HTTP_TOKEN (the MCP server's bearer token) in .env", file=sys.stderr
         )
         return 2
+    try:
+        # Resolved once, so every case runs the same version even if `active` is asked for.
+        prompt = resolve_prompt(args.prompt or settings.prompt)
+    except ValueError as error:
+        print(f"sr-evals: {error}", file=sys.stderr)
+        return 2
 
     reports_dir = args.reports_dir or (
         project_root() / "var" / "evals" / "reports" if args.dry_run else REPORTS_DIR
@@ -246,7 +252,6 @@ def _run(args: argparse.Namespace, connect: Connect) -> int:
             flush=True,
         )
 
-    prompt = args.prompt or settings.prompt
     url = args.mcp_url or settings.mcp_url
     token = settings.mcp_token.get_secret_value()
 
@@ -262,7 +267,7 @@ def _run(args: argparse.Namespace, connect: Connect) -> int:
                 limits=limits,
                 concurrency=args.concurrency,
                 on_case=progress,
-                prompt_version=prompt,
+                prompt_version=str(prompt.version),
                 max_cost_usd=args.max_cost_usd,
             )
 
@@ -289,7 +294,8 @@ def _run(args: argparse.Namespace, connect: Connect) -> int:
         case_set=args.cases,
         model=model_name,
         effort=effort_label,
-        prompt_version=prompt,
+        prompt_version=f"v{prompt.version}",
+        prompt=prompt,
         flags={
             "dry_run": args.dry_run,
             "no_rag": args.no_rag,
@@ -687,7 +693,11 @@ def main(argv: list[str] | None = None, *, connect: Connect = connect_http) -> i
         help="stop starting cases once the finished ones cost this much (estimated, list prices)",
     )
     run.add_argument("--no-rag", action="store_true", help="hide the knowledge tools (ablation)")
-    run.add_argument("--prompt", choices=sorted(PROMPT_VERSIONS), help="default SRA_PROMPT or v1")
+    run.add_argument(
+        "--prompt",
+        type=prompt_selector,
+        help="version number, v1, v2 or active (default SRA_PROMPT or active)",
+    )
     run.add_argument(
         "--tool-descriptions",
         choices=["v1", "v2"],

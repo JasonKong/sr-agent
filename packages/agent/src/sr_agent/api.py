@@ -50,7 +50,7 @@ from sr_agent.loop import (
     run_agent,
 )
 from sr_agent.model import ModelClient, ModelUnavailable
-from sr_agent.prompts import PROMPT_VERSION
+from sr_agent.prompts import PROMPT_VERSION, PromptRecord, resolve_prompt
 from sr_agent.toolbox import Toolbox, ToolsUnavailable
 
 Connect = Callable[[str, str], AbstractAsyncContextManager[Toolbox]]
@@ -73,7 +73,7 @@ class DiagnosisResponse(BaseModel):
     diagnosis: Diagnosis | None
     model: str
     served_by: list[str]
-    prompt_version: str
+    prompt: PromptRecord
     turns: int
     tool_calls: list[ToolCallRecord]
     duration_ms: float
@@ -94,7 +94,7 @@ def _response(record: AuditRecord) -> DiagnosisResponse:
         diagnosis=run.diagnosis,
         model=run.model,
         served_by=run.served_by,
-        prompt_version=run.prompt_version,
+        prompt=run.prompt,
         turns=run.turns,
         tool_calls=run.tool_calls,
         duration_ms=run.duration_ms,
@@ -122,6 +122,7 @@ def create_app(
     max_concurrent: int = 2,
     cors_origins: list[str] | None = None,
 ) -> FastAPI:
+    resolve_prompt(prompt_version)  # a version the store does not have stops the app here
     app = FastAPI(
         title="SR-Agent API",
         version="0.1.0",

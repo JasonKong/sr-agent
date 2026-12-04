@@ -402,9 +402,8 @@
             "type": "array",
             "title": "Served By"
           },
-          "prompt_version": {
-            "type": "string",
-            "title": "Prompt Version"
+          "prompt": {
+            "$ref": "#/components/schemas/PromptRecord"
           },
           "turns": {
             "type": "integer",
@@ -464,7 +463,7 @@
           "diagnosis",
           "model",
           "served_by",
-          "prompt_version",
+          "prompt",
           "turns",
           "tool_calls",
           "duration_ms",
@@ -672,6 +671,35 @@
           "summary"
         ],
         "title": "HistoryItem"
+      },
+      "PromptRecord": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": ["name", "version"],
+        "title": "PromptRecord",
+        "description": "The prompt a run used: promptdeck's run record (C5), name, version and content hash.\n\nThe hash is the template's, so equal records mean equal prompts whatever the variables.\nIt is None for runs recorded before T8.2, which kept only a label."
       },
       "ToolCallRecord": {
         "properties": {
