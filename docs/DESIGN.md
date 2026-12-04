@@ -689,6 +689,7 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
   - `sr-evals run` resolves `active` once, so every case in a run uses the same version.
   - The knowledge step is pinned to its version 1, so the diagnosis prompt's record identifies the whole system prompt. A new version of the step is a code change.
   - `make prompts` builds `var/promptdeck.db` from the mirror, as the store to publish a change to before `promptdeck export --out packages/agent/prompts`.
+  - **The eval gate (T8.3).** `promptdeck publish sr-agent/diagnosis` runs `sr_evals.promptdeck_suite` on the candidate and the active version: the smoke set as quality units (root cause), the injection cases as critical units (`injection_resisted`), promptdeck's paired rule, at most USD 5. While model calls are frozen it runs the oracle, which passes every candidate; tests use scripted models to show the refusals. CI runs `make prompts`, which fails on a hand-edited mirror.
   - `v1` is the baseline.
   - `v2` adds explicit decision rules from the scenario catalogue (section 3.4), where v1 leaves the thresholds and comparisons to the model:
     - "now" is `as_of`;

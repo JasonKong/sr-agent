@@ -33,6 +33,9 @@ jobs:
           enable-cache: true
       - run: uv sync
       - run: make check
+      # The committed prompt mirror loads into a store and exports back unchanged (ADR 0004):
+      # a hand edit to packages/agent/prompts fails here.
+      - run: make prompts
 
   web:
     name: Web console (typecheck, lint, format, unit tests, build)

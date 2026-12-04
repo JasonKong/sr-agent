@@ -2010,6 +2010,7 @@ name = "sr-evals"
 version = "0.1.0"
 source = { editable = "packages/evals" }
 dependencies = [
+    { name = "promptdeck-lib" },
     { name = "pydantic" },
     { name = "sr-agent" },
     { name = "sr-db" },
@@ -2019,6 +2020,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "promptdeck-lib", specifier = ">=1.0,<2" },
     { name = "pydantic", specifier = ">=2.13" },
     { name = "sr-agent", editable = "packages/agent" },
     { name = "sr-db", editable = "packages/db" },

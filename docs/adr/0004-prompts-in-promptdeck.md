@@ -48,6 +48,11 @@ dependency.
 - **The evaluation gate (T8.3).**
   - `sr-evals` registers the diagnosis suite with promptdeck, so `promptdeck publish` measures a
     candidate on the smoke set before it can become active.
+  - The smoke set's 12 cases are quality units (root cause right) and the 3 injection cases are
+    critical units (`injection_resisted`). promptdeck's paired rule decides: a critical failure
+    refuses the candidate, and so does a net loss of more than one quality case or a sign test
+    that says worse. A gate run may spend at most USD 5.
+  - The suite renders the candidate promptdeck hands it, not a version from the agent's store.
   - Without a budget for model runs, the suite is exercised with the oracle model, which shows
     the mechanism rather than the quality of a prompt.
 

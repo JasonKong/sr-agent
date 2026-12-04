@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Evaluation datasets, scorers and reports for SR-Agent."
 requires-python = ">=3.12"
 dependencies = [
+    "promptdeck-lib>=1.0,<2",
     "pydantic>=2.13",
     "sr-agent",
     "sr-db",
@@ -13,6 +14,10 @@ dependencies = [
 
 [project.scripts]
 sr-evals = "sr_evals.cli:main"
+
+# promptdeck's eval gate (ADR 0004, T8.3): `promptdeck publish sr-agent/diagnosis` runs this suite.
+[project.entry-points."promptdeck.suites"]
+"sr-agent/diagnosis" = "sr_evals.promptdeck_suite:suite"
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]

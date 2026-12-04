@@ -4,6 +4,7 @@ import asyncio
 import itertools
 import json
 import time
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -11,7 +12,7 @@ import pytest
 from sr_agent.diagnosis import model_output_schema
 from sr_agent.loop import AgentEvent, AgentRun, Limits, ToolCalled, json_log, run_agent
 from sr_agent.model import ModelReply, ModelRequest, TokenUsage
-from sr_agent.prompts import PROMPT_NAME, PromptRecord, resolve_prompt
+from sr_agent.prompts import PROMPT_NAME, PromptRecord, prompt_deck, resolve_prompt
 from sr_agent.testing import (
     FakeClock,
     FakeModel,
@@ -426,6 +427,17 @@ def test_by_default_the_run_uses_the_active_version() -> None:
 
     assert result.prompt == resolve_prompt("active")
     assert result.prompt.version == 1
+
+
+def test_a_run_can_use_a_candidate_version_the_store_does_not_hold() -> None:
+    v1 = prompt_deck().get(PROMPT_NAME, 1)
+    candidate = replace(v1, version=3, body=v1.body + "\nCandidate marker.\n", sha256="c" * 64)
+    model = FakeModel(answer())
+
+    result = run(model, toolbox(), prompt_version=candidate)
+
+    assert result.prompt == PromptRecord(name=PROMPT_NAME, version=3, sha256="c" * 64)
+    assert "Candidate marker." in model.requests[0].system
 
 
 def test_a_run_stored_before_promptdeck_still_loads() -> None:

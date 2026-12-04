@@ -34,11 +34,12 @@ uv run sr-evals grade R --batch     # the model-graded rubric on R's answers (ne
 uv run sr-evals calibrate           # the grader against labelled answers (needs a key; --dry-run is free)
 uv run sr-evals retrieval           # retrieval experiments (embedders x chunk sizes x modes) on scratch DBs
 uv run sr-evals serve-oracle        # the agent API with an oracle model, for the console and e2e without a key
+PROMPTDECK_DSN=sqlite:///var/promptdeck.db uv run promptdeck publish sr-agent/diagnosis ...  # a prompt change, through the eval gate (sr_evals.promptdeck_suite; oracle while calls are frozen)
 make test-integration          # tests marked integration, against the local Postgres
 uv run pytest -m live          # tests that call a real model API (skipped by default)
 ```
 
-CI (`.github/workflows/ci.yml`) runs `make check`, the web console's check, build and Playwright tests (with the oracle), and, against a Postgres service container, `make migrate` and `make test-integration` on every pull request. `.github/workflows/eval.yml` runs the eval smoke set on a manual trigger only (never on pull requests or pushes), with a $5 cost cap, using the `ANTHROPIC_API_KEY` secret. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment next to each SHA. Run `actionlint` after editing workflows.
+CI (`.github/workflows/ci.yml`) runs `make check` and `make prompts` (the prompt mirror must round-trip), the web console's check, build and Playwright tests (with the oracle), and, against a Postgres service container, `make migrate` and `make test-integration` on every pull request. `.github/workflows/eval.yml` runs the eval smoke set on a manual trigger only (never on pull requests or pushes), with a $5 cost cap, using the `ANTHROPIC_API_KEY` secret. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment next to each SHA. Run `actionlint` after editing workflows.
 
 ## Layout
 

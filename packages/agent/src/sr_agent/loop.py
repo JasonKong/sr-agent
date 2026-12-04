@@ -31,6 +31,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
+from promptdeck import PromptVersion
 from pydantic import BaseModel, computed_field, model_validator
 
 from sr_agent.diagnosis import AnswerCheck, Diagnosis, check_answer, ids_in, model_output_schema
@@ -259,7 +260,7 @@ async def run_agent(
     limits: Limits = DEFAULT_LIMITS,
     observe: Observer = json_log,
     clock: Callable[[], float] = time.monotonic,
-    prompt_version: str = PROMPT_VERSION,
+    prompt_version: str | PromptVersion = PROMPT_VERSION,
 ) -> AgentRun:
     run_id = uuid.uuid4().hex[:12]
     started = clock()

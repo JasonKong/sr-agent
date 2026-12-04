@@ -11,6 +11,8 @@ import asyncio
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from promptdeck import PromptVersion
+
 from sr_agent.loop import DEFAULT_LIMITS, AgentEvent, AgentRun, Limits, run_agent
 from sr_agent.model import ModelClient, ModelUnavailable
 from sr_agent.prompts import PROMPT_VERSION
@@ -37,7 +39,7 @@ async def run_cases(
     limits: Limits = DEFAULT_LIMITS,
     concurrency: int = 4,
     on_case: Callable[[CaseResult], None] | None = None,
-    prompt_version: str = PROMPT_VERSION,
+    prompt_version: str | PromptVersion = PROMPT_VERSION,
     max_cost_usd: float | None = None,
 ) -> list[CaseResult]:
     """Results in the order of `cases`. `on_case` sees each result as it finishes."""

@@ -1,7 +1,9 @@
 """The system prompt: complete, consistent with the server's tools, and stable."""
 
 import asyncio
+import hashlib
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -159,3 +161,21 @@ def test_the_committed_mirror_is_the_store_and_v1_is_active() -> None:
     assert deck.export_check(MIRROR) == []
     assert deck.verify() == []
     assert deck.get(PROMPT_NAME).version == resolve_prompt(PROMPT_VERSION).version == 1
+
+
+def test_a_candidate_version_is_rendered_as_given_for_the_eval_gate() -> None:
+    # promptdeck's gate hands the suite a version that is not in the agent's store (PD-GATE-1).
+    v1 = prompt_deck().get(PROMPT_NAME, 1)
+    body = v1.body + "\nCandidate marker sentence.\n"
+    candidate = replace(v1, version=3, body=body, sha256=hashlib.sha256(body.encode()).hexdigest())
+
+    rendered = system_prompt(INSTRUCTIONS, version=candidate)
+
+    assert rendered.text.endswith("Candidate marker sentence.\n")
+    assert rendered.record == PromptRecord(name=PROMPT_NAME, version=3, sha256=candidate.sha256)
+
+
+def test_a_candidate_of_another_prompt_is_refused() -> None:
+    other = replace(prompt_deck().get(PROMPT_NAME, 1), name="sr-agent/other")
+    with pytest.raises(ValueError, match="sr-agent/other"):
+        system_prompt(INSTRUCTIONS, version=other)

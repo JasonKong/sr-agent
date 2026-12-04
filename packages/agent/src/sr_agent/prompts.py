@@ -110,7 +110,12 @@ def prompt_selector(value: str) -> str:
     return value
 
 
-def _select(deck: Deck, version: str) -> PromptVersion:
+def _select(deck: Deck, version: str | PromptVersion) -> PromptVersion:
+    if isinstance(version, PromptVersion):
+        # A candidate from promptdeck's eval gate, rendered as given (PD-GATE-1, T8.3).
+        if version.name != PROMPT_NAME:
+            raise ValueError(f"{version.name} is not {PROMPT_NAME}")
+        return version
     wanted = parse_prompt(version)
     try:
         return deck.get(PROMPT_NAME, wanted)
@@ -128,10 +133,14 @@ def resolve_prompt(version: str = PROMPT_VERSION) -> PromptRecord:
 
 
 def system_prompt(
-    server_instructions: str, tools: set[str] | None = None, *, version: str = PROMPT_VERSION
+    server_instructions: str,
+    tools: set[str] | None = None,
+    *,
+    version: str | PromptVersion = PROMPT_VERSION,
 ) -> SystemPrompt:
     """The prompt for a run with these tools (the knowledge step only when it can be done),
-    and the record of the version rendered."""
+    and the record of the version rendered. `version` selects one from the store, or is a
+    candidate the eval gate hands over."""
     deck = prompt_deck()
     prompt = _select(deck, version)
     knowledge = ""
@@ -146,7 +155,10 @@ def system_prompt(
 
 
 def build_system_prompt(
-    server_instructions: str, tools: set[str] | None = None, *, version: str = PROMPT_VERSION
+    server_instructions: str,
+    tools: set[str] | None = None,
+    *,
+    version: str | PromptVersion = PROMPT_VERSION,
 ) -> str:
     """The text of `system_prompt`."""
     return system_prompt(server_instructions, tools, version=version).text
