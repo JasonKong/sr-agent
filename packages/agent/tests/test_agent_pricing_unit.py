@@ -31,6 +31,29 @@ def test_a_typical_diagnosis_costs_cents() -> None:
     assert cost_usd("claude-opus-5-5", usage) == pytest.approx(0.215)
 
 
+def test_the_cheapest_model_is_a_fortieth_of_opus() -> None:
+    haiku, opus = PRICES["claude-haiku-5-5"], PRICES["claude-opus-5-5"]
+    assert (haiku.input, haiku.output, haiku.cache_write, haiku.cache_read) == (
+        0.10,
+        0.50,
+        0.125,
+        0.01,
+    )
+    assert opus.input / haiku.input == pytest.approx(40)
+    assert opus.output / haiku.output == pytest.approx(40)
+
+
+def test_the_same_diagnosis_on_the_cheapest_model_costs_half_a_cent() -> None:
+    usage = TokenUsage(
+        input_tokens=2_000,
+        cache_creation_input_tokens=15_000,
+        cache_read_input_tokens=60_000,
+        output_tokens=6_000,
+    )
+    # 0.0002 + 0.001875 + 0.0006 + 0.003; the same case costs $0.215 on Opus 5.5.
+    assert cost_usd("claude-haiku-5-5", usage) == pytest.approx(0.005675)
+
+
 def test_an_unknown_model_has_no_estimate() -> None:
     assert cost_usd("fake-model", TokenUsage(input_tokens=10)) is None
 

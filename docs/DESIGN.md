@@ -755,11 +755,13 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
   | --- | --- | --- | --- | --- |
   | `claude-opus-5-5` | `low` to `max`, sent explicitly (default `medium`) | Always on (adaptive) | `"default"` | 512 tokens |
   | `claude-sonnet-5-5` | `low` to `max`, sent explicitly (the API default would be `high`) | Always on (adaptive) | `"default"` (Claude API only) | 512 tokens |
+  | `claude-haiku-5-5` | `low` to `max`, sent explicitly (default `medium`) | Always on (adaptive); a token budget is rejected | Not sent: it runs no classifier a fallback retries | 512 tokens |
   | `claude-haiku-4-5` | None: `effort` is rejected | A budget of 4,096 tokens per reply, with the interleaved-thinking beta so it thinks between tool calls | Not sent | 4,096 tokens |
 
   - A model without a profile is refused before connecting, naming the known ones. A new model needs a profile and a price; a test checks every profile has one.
   - For a model without effort levels the default effort is dropped, but an effort asked for (`--effort` or `SRA_EFFORT`) is refused, so a report never claims a setting that was not sent.
   - The fallback models (Opus 5, Opus 4.8, Sonnet 5) have prices too, so a run with a fallback turn still has a cost.
+  - **Haiku 5.5 is the model for exploration.** Its prices are a fortieth of Opus 5.5's, which puts all 75 cases at about $0.12 a run instead of about $3.90, so ablations and repeats stop being a budget decision. Its scores are its own, not Opus's: the headline numbers in section 1 are measured on Opus 5.5, and Haiku 5.5 answers the comparative questions (does RAG help, do the distractors catch it, are eight tool calls enough) that only need the same model on both sides. It cannot serve as the rubric grader, which asks for a model that does not think.
 - **Two cache breakpoints.** Automatic caching puts its one breakpoint on the last block, which is different for every case, so cases could not reuse each other's tools and system prompt. A breakpoint after the system prompt makes that prefix (about 5,000 tokens) a cache read for every case after the first.
 - **Readable thinking.** `SRA_THINKING_DISPLAY=summarized` (or `--thinking-display`) returns summaries of the thinking, at the same cost, for reading transcripts. The default stays `omitted`.
 - **A cost cap per eval run.** `sr-evals run --max-cost-usd N` stops starting cases once the finished ones have cost that much. Running cases finish, so a run can pass the cap by up to `concurrency - 1` cases; cases not run are errors, to be run later with `--cases`.
