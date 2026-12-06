@@ -119,6 +119,8 @@ uv run sim case F00_NO_FAULT --distractor recovered_pms_auth
 | `connection refused` | Postgres is not running: `make db-up` |
 | `password authentication failed for user "sr_mcp"` | Run `make db-roles`; it reads `MCP_DATABASE_URL` from `.env` |
 | `permission denied for table patient_snapshot` | Expected: the server's role cannot read patient values. If a tool hits this, it is a bug |
+| `make db-roles` says the role has `SUPERUSER`, `CREATEDB` or `CREATEROLE` | The login in `MCP_DATABASE_URL` is too privileged to be the read-only login. Strip the attribute as a superuser, or point `MCP_DATABASE_URL` at a different user name |
+| `permission denied to alter role` | The `DATABASE_URL` login needs `CREATEROLE`, and on Postgres 16 `ADMIN OPTION` on `sr_reader` (`GRANT sr_reader TO <user> WITH ADMIN OPTION`) |
 | `sr-mcp: HTTP needs MCP_HTTP_TOKEN` | Add `MCP_HTTP_TOKEN` (32+ characters) to `.env` |
 | `401` over HTTP | The client must send `Authorization: Bearer <MCP_HTTP_TOKEN>` |
 | `sra: no model API credentials` | Add `ANTHROPIC_API_KEY` to `.env` |

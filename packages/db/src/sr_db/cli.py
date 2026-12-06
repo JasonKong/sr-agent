@@ -18,13 +18,15 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("status", help="list migrations and whether each is applied")
     commands.add_parser(
         "create-reader",
-        help="create or update the MCP server's login role (from MCP_DATABASE_URL) as a member "
-        "of the read-only sr_reader role",
+        help="create the MCP server's login role (from MCP_DATABASE_URL) as a member of the "
+        "read-only sr_reader role, or reset its password if it exists; needs CREATEROLE, not "
+        "a superuser, and refuses a role holding SUPERUSER, CREATEDB or CREATEROLE",
     )
     commands.add_parser(
         "create-auditor",
-        help="create or update the agent's audit login (from SRA_AUDIT_DATABASE_URL) as a member "
-        "of the sr_auditor role",
+        help="create the agent's audit login (from SRA_AUDIT_DATABASE_URL) as a member of the "
+        "sr_auditor role, or reset its password if it exists; needs CREATEROLE, not a "
+        "superuser, and refuses a role holding SUPERUSER, CREATEDB or CREATEROLE",
     )
     args = parser.parse_args(argv)
 
@@ -52,8 +54,16 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+# The attributes a least-privilege login must not hold, by their pg_roles column.
+_PRIVILEGED_ATTRIBUTES = {
+    "rolsuper": "SUPERUSER",
+    "rolcreatedb": "CREATEDB",
+    "rolcreaterole": "CREATEROLE",
+}
+
+
 def _create_login(admin_url: str, login_url: str, group: str, variable: str) -> int:
-    """Create or update the login in `login_url` as a member of the group role `group`."""
+    """Create the login in `login_url` as a member of `group`, or reset its password."""
     login = urlsplit(login_url)
     user, password = unquote(login.username or ""), unquote(login.password or "")
     if not user or not password:
@@ -63,13 +73,39 @@ def _create_login(admin_url: str, login_url: str, group: str, variable: str) -> 
         if conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (group,)).fetchone() is None:
             print(f"sr-db: role {group} does not exist; run `sr-db migrate` first", file=sys.stderr)
             return 1
-        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (user,)).fetchone()
-        verb = "ALTER" if exists else "CREATE"
-        conn.execute(
-            sql.SQL("{} ROLE {} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}").format(
-                sql.SQL(verb), sql.Identifier(user), sql.Literal(password)
+        existing = conn.execute(
+            sql.SQL("SELECT {} FROM pg_roles WHERE rolname = %s").format(
+                sql.SQL(", ").join(sql.Identifier(column) for column in _PRIVILEGED_ATTRIBUTES)
+            ),
+            (user,),
+        ).fetchone()
+        if existing is None:
+            conn.execute(
+                sql.SQL(
+                    "CREATE ROLE {} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}"
+                ).format(sql.Identifier(user), sql.Literal(password))
             )
-        )
+        else:
+            held = [
+                name
+                for name, value in zip(_PRIVILEGED_ATTRIBUTES.values(), existing, strict=True)
+                if value
+            ]
+            if held:
+                print(
+                    f"sr-db: role {user} has {' and '.join(held)}, which a login named by "
+                    f"{variable} must not hold; a superuser must remove it with "
+                    f"`ALTER ROLE {user} NO{' NO'.join(held)}`",
+                    file=sys.stderr,
+                )
+                return 1
+            # Only LOGIN and the password: from PostgreSQL 16 naming the NO... attributes here
+            # needs a superuser, even when they already hold the value being set.
+            conn.execute(
+                sql.SQL("ALTER ROLE {} WITH LOGIN PASSWORD {}").format(
+                    sql.Identifier(user), sql.Literal(password)
+                )
+            )
         conn.execute(sql.SQL("GRANT {} TO {}").format(sql.Identifier(group), sql.Identifier(user)))
-    print(f"{'updated' if exists else 'created'} login role {user} (member of {group})")
+    print(f"{'created' if existing is None else 'updated'} login role {user} (member of {group})")
     return 0

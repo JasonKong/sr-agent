@@ -350,6 +350,7 @@ sr-agent/
 - `cp .env.example .env`, then `make db-up` starts Postgres 16 with pgvector on `127.0.0.1`.
 - `make migrate` (`uv run sr-db migrate`) applies SQL migrations; `make db-reset` starts again from an empty database.
 - `make db-roles` creates the MCP server's read-only login; `make mcp` runs the server over stdio.
+- `make db-roles` and `make db-auditor` need `CREATEROLE` on the `DATABASE_URL` login, not a superuser (on Postgres 16 also `ADMIN OPTION` on `sr_reader` or `sr_auditor` to grant membership). Both are safe to run again: a second run resets only the login's password. They refuse, and change nothing, if the login role already holds `SUPERUSER`, `CREATEDB` or `CREATEROLE` — a superuser must strip the attribute first, since only a superuser can.
 - `uv run sim seed` (`make seed`) loads data, writes JSONL logs to `./var/logs/` and ground truth to `./var/sim/labels.json`.
 - `uv run sim case F07_CLINIC_PMS_AUTH_FAILED` prints a labelled case and its expected evidence.
 - `uv run sr-mcp --transport stdio` runs the MCP server for Claude Desktop or Claude Code.
