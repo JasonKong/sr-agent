@@ -6,10 +6,15 @@ A parameter a model does not take is a 400, not a silent no-op, and the models d
   a token budget are both rejected), take `output_config.effort`, and accept server-side
   refusal fallbacks (`fallbacks: "default"`). Their effort defaults differ (medium on Opus
   5.5, high on Sonnet 5.5), so effort is always sent.
+- **Claude Haiku 5.5** takes `output_config.effort` (its default is medium) and thinks
+  adaptively, like the larger models: a token budget is rejected. It runs no safety
+  classifier of the kind a fallback retries, so no fallback is sent. At a fortieth of
+  Opus 5.5's prices it is the model for eval runs and ablations (`sr_agent.pricing`).
 - **Claude Haiku 4.5** rejects `effort`. It thinks only with a token budget
   (`{"type": "enabled", "budget_tokens": n}`), and thinking between tool calls needs the
   interleaved-thinking beta. It runs no safety classifier of the kind a fallback retries,
-  so no fallback is sent.
+  so no fallback is sent. It costs ten times what Haiku 5.5 does; it stays because the
+  grader needs a model that can be asked not to think, which an adaptive model cannot.
 
 A model without a profile is refused before any request is made, rather than sent
 parameters it may reject. Adding a model means adding its profile and its price
@@ -35,6 +40,7 @@ class ModelProfile:
 PROFILES: dict[str, ModelProfile] = {
     "claude-opus-5-5": ModelProfile(effort=True, thinking="adaptive", fallbacks=True),
     "claude-sonnet-5-5": ModelProfile(effort=True, thinking="adaptive", fallbacks=True),
+    "claude-haiku-5-5": ModelProfile(effort=True, thinking="adaptive", fallbacks=False),
     "claude-haiku-4-5": ModelProfile(
         effort=False, thinking="budget", fallbacks=False, thinking_budget=4096
     ),

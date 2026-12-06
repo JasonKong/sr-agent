@@ -18,10 +18,18 @@ from sr_evals.report import EvalReport
 PLANNING_COST_PER_CASE: dict[str, dict[str, float]] = {
     "claude-opus-5-5": {"low": 0.11, "medium": 0.15, "high": 0.25},
     "claude-sonnet-5-5": {"medium": 0.09},
+    # A fortieth of Opus 5.5's prices, so a fortieth of its figures, rounded up.
+    "claude-haiku-5-5": {"low": 0.003, "medium": 0.004, "high": 0.007},
     "claude-haiku-4-5": {"n/a": 0.04},
 }
 RAG_FACTOR = 1.15  # two more tool calls and their results
 CAP_FACTOR = 1.5  # the suggested --max-cost-usd, over the estimate
+
+
+def money(amount: float) -> str:
+    """Dollars, with the decimals the figure needs: `12.94`, and `0.0040` for a cheap
+    model, whose per-case cost would otherwise print as `0.00` and read as free."""
+    return f"{amount:.2f}" if amount >= 0.01 else f"{amount:.4f}"
 
 
 def per_case_estimate(

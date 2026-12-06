@@ -45,7 +45,7 @@ from sr_agent.toolbox import (
     without,
 )
 from sr_db.domain import FailureCode
-from sr_evals.budget import CAP_FACTOR, per_case_estimate
+from sr_evals.budget import CAP_FACTOR, money, per_case_estimate
 from sr_evals.dataset import (
     DATASET_SEEDS,
     DATASET_V1,
@@ -356,8 +356,9 @@ def _estimate(args: argparse.Namespace, dataset: Dataset, cases: int) -> int:
     per_case, source = found
     total = per_case * cases
     print(
-        f"{what}: about ${per_case:.2f} a case ({source}), about ${total:.2f} in all. "
-        f"Suggested cap: --max-cost-usd {total * CAP_FACTOR:.2f}"
+        f"{what}: about ${money(per_case)} a case ({source}), "
+        f"about ${money(total)} in all. "
+        f"Suggested cap: --max-cost-usd {money(total * CAP_FACTOR)}"
     )
     return 0
 

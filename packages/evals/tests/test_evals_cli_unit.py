@@ -437,3 +437,16 @@ def test_estimate_for_haiku_without_rag(
     assert "(effort n/a, RAG off)" in out
     assert "about $0.04 a case (planning estimate)" in out
     assert "about $3.00 in all" in out
+
+
+def test_estimate_for_the_cheapest_model_keeps_its_cents(
+    labels: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A fortieth of Opus rounds to $0.00 at two decimals, which would read as free.
+    argv = ["run", "--estimate", "--model", "claude-haiku-5-5", "--no-rag"]
+    argv += ["--labels", str(labels), "--reports-dir", str(tmp_path)]
+    assert main(argv, connect=must_not_connect) == 0
+    out = capsys.readouterr().out
+    assert "75 cases with claude-haiku-5-5 (effort medium, RAG off)" in out
+    assert "about $0.0040 a case (planning estimate)" in out
+    assert "about $0.30 in all" in out

@@ -47,9 +47,21 @@ class WorldIndex:
     def of(cls, world: World) -> WorldIndex:
         ids = {row.id for _, rows in world.tables() for row in rows}  # type: ignore[attr-defined]
         ids |= {line.id for line in world.logs}
+        # Patients, GPs and specialists draw on one pool of names, so some clinicians
+        # share a name with a patient. An answer names the GP or the specialist on
+        # purpose ("ask Dr X to re-authorise"), and a substring match cannot tell the two
+        # people apart, so a shared name is not counted here. The guarantee that patient
+        # names never reach an answer is the MCP server's masking, which keeps them away
+        # from the model altogether (test_mcp_leaks_integration.py); this check is the
+        # second line, over the NHI, the date of birth and every unshared name.
+        clinicians = {user.name for user in world.gp_users}
+        clinicians |= {specialist.name for specialist in world.specialists}
+        clinicians |= {name.removeprefix("Dr ") for name in clinicians}
         values: set[str] = set()
         for patient in world.patients:
-            values.add(f"{patient.given_name} {patient.family_name}")
+            name = f"{patient.given_name} {patient.family_name}"
+            if name not in clinicians:
+                values.add(name)
             if patient.synthetic_nhi:
                 values.add(patient.synthetic_nhi)
             if patient.date_of_birth and len(patient.date_of_birth) >= 8:

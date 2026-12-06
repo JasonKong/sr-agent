@@ -32,7 +32,7 @@ def cheapest(name: str) -> AnthropicModel:
 
 @pytest.mark.parametrize("name", MODELS)
 def test_each_model_accepts_the_request_its_profile_builds(name: str) -> None:
-    """A dummy question with a tiny tool and schema: about a cent for all three models."""
+    """A dummy question with a tiny tool and schema: about a cent for all four models."""
     request = ModelRequest(
         system="You answer in the JSON format asked for.",
         tools=[
