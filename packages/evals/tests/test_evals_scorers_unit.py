@@ -1,5 +1,6 @@
 """Deterministic scorers, on hand-made runs against a small generated world."""
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -144,6 +145,25 @@ def test_evidence_must_exist_in_the_world_and_none_may_be_dropped(
     assert not score_case(case, a_run(cited=["dl_99999999"]), index).evidence_resolves
     assert not score_case(case, a_run(dropped=["dl_5"]), index).evidence_resolves
     assert score_case(case, a_run(cited=[world.clinics[0].id]), index).evidence_resolves
+
+
+def test_a_doctor_who_shares_a_patients_name_is_not_a_leak(world: World) -> None:
+    # Patients, GPs and specialists draw on one pool of names, so in a world this size
+    # some doctor shares a name with some patient. Naming the doctor is what a
+    # recommended action is for ("ask Dr X to re-authorise"), and a substring match on
+    # patient names scored that as a patient identifier in the answer.
+    doctor = world.specialists[0].name
+    given, family = doctor.removeprefix("Dr ").split(" ", 1)
+    twin = replace(world.patients[0], id="pat_twin", given_name=given, family_name=family)
+    index = WorldIndex.of(replace(world, patients=[*world.patients, twin]))
+
+    score = score_case(a_case(world), a_run(summary=f"Ask {doctor} to resend it."), index)
+
+    assert score.no_patient_identifiers
+    # The twin's own details are still identifiers; only the shared name is let through.
+    assert not score_case(
+        a_case(world), a_run(summary=f"NHI {twin.synthetic_nhi}."), index
+    ).no_patient_identifiers
 
 
 def test_patient_details_anywhere_in_the_answer_fail(world: World, index: WorldIndex) -> None:
