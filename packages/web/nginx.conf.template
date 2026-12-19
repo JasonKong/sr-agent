@@ -1,0 +1,19 @@
+server {
+  listen 8080;
+  root /usr/share/nginx/html;
+
+  # Same contract as the dev server's proxy in vite.config.ts: strip /api, add the token.
+  location /api/ {
+    proxy_pass ${API_UPSTREAM}/;
+    proxy_set_header Authorization "Bearer ${SRA_API_TOKEN}";
+    proxy_set_header Host $host;
+    # The diagnosis streams server-sent events: no buffering, and room for a slow model.
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_read_timeout 120s;
+  }
+
+  location / {
+    try_files $uri /index.html;
+  }
+}

@@ -1,4 +1,4 @@
-.PHONY: install check lint typecheck test fmt db-up db-down db-reset migrate db-roles db-auditor seed ingest mcp mcp-http api web-install web-check web-dev web-e2e test-integration prompts demo
+.PHONY: stack-up stack-down stack-reset install check lint typecheck test fmt db-up db-down db-reset migrate db-roles db-auditor seed ingest mcp mcp-http api web-install web-check web-dev web-e2e test-integration prompts demo
 
 # `make demo start`, `make demo start oracle`, `make demo stop`, `make demo status`: the
 # words after `demo` go to scripts/demo.sh, and do nothing as make targets of their own.
@@ -27,6 +27,15 @@ test:
 fmt: ## Format and auto-fix lint issues
 	uv run ruff format .
 	uv run ruff check --fix .
+
+stack-up: ## Build and start the whole system in Docker; console on http://localhost:8090
+	docker compose --profile stack up -d --build --wait
+
+stack-down: ## Stop the Docker system, keeping its data
+	docker compose --profile stack down
+
+stack-reset: ## Stop the Docker system and delete its data (the database too)
+	docker compose --profile stack down -v
 
 db-up: ## Start Postgres and wait until it is healthy
 	docker compose up -d --wait postgres
