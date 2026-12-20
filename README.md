@@ -52,6 +52,18 @@ uv run sim case F07_CLINIC_PMS_AUTH_FAILED   # one labelled case and its evidenc
 make test-integration
 ```
 
+## Run it all in Docker
+
+One command builds and starts Postgres with pgvector, the MCP server, the agent API and the console. It needs only Docker, and no model key: the agent API answers from the oracle unless you set `SR_API_MODE=live`.
+
+```bash
+cp .env.example .env   # then set MCP_HTTP_TOKEN and SRA_API_TOKEN to random strings of 32+ characters
+make stack-up          # first run seeds the simulated world and embeds it; console on http://localhost:8090
+make stack-down        # stop, keeping the data (make stack-reset deletes it)
+```
+
+The Python services share one image (`Dockerfile`, non-root, embedding model baked in). The console image (`packages/web/Dockerfile`) serves the static build with nginx, which forwards `/api` to the agent API and adds its bearer token, as the Vite dev server does, so the page never sees the token. The Postgres here is the same one `make db-up` uses.
+
 ## Try it with Claude
 
 After the quick start, open the project in Claude Code, approve the `sr-agent` MCP server, and ask: *"The specialist says GR-11854 never arrived in their system. Why?"* See [the setup guide](docs/guides/claude-mcp-setup.md) for Claude Desktop and more examples.

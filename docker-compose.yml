@@ -1,6 +1,29 @@
-# Local development database: Postgres 16 with pgvector.
-# Values come from .env (copy .env.example); the defaults match it.
+# Postgres 16 with pgvector for local development, and (profile `stack`) the whole system.
+#
+#   docker compose up -d --wait postgres       just the database, for `make` and `uv run`
+#   docker compose --profile stack up -d --build --wait    everything, console on :8090
+#
+# Values come from .env (copy .env.example); the database defaults match it. The stack needs
+# MCP_HTTP_TOKEN and SRA_API_TOKEN set there: the services refuse to start without them. The
+# agent API answers from the oracle (no model key, no cost) unless SR_API_MODE=live.
 name: sr-agent
+
+x-python: &python
+  build: .
+  image: sr-agent:local
+  profiles: [stack]
+  environment: &python-env
+    # Compose reaches Postgres by service name; this overrides the localhost URLs in .env.
+    DATABASE_URL: postgresql://${POSTGRES_USER:-sr}:${POSTGRES_PASSWORD:-sr_local_only}@postgres:5432/${POSTGRES_DB:-sr_agent}
+    MCP_DATABASE_URL: postgresql://sr_mcp:${MCP_DB_PASSWORD:-sr_mcp_local_only}@postgres:5432/${POSTGRES_DB:-sr_agent}
+    SRA_AUDIT_DATABASE_URL: postgresql://sr_audit:${AUDIT_DB_PASSWORD:-sr_audit_local_only}@postgres:5432/${POSTGRES_DB:-sr_agent}
+    MCP_MASK_SALT: ${MCP_MASK_SALT:-local-only-change-me}
+    MCP_HTTP_TOKEN: ${MCP_HTTP_TOKEN:-}
+    SRA_MCP_URL: http://mcp:8765/mcp
+    SRA_API_TOKEN: ${SRA_API_TOKEN:-}
+    SRA_API_CORS_ORIGINS: http://localhost:8090
+  volumes:
+    - sr_var:/app/var
 
 services:
   postgres:
@@ -19,5 +42,56 @@ services:
       timeout: 3s
       retries: 30
 
+  # Applies migrations, creates roles, seeds and embeds the simulated world (first run only).
+  init:
+    <<: *python
+    command: ["init.sh"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mcp:
+    <<: *python
+    command: ["sr-mcp", "--transport", "http", "--host", "0.0.0.0"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *python
+    command: ["entrypoint-api.sh"]
+    environment:
+      <<: *python-env
+      SR_API_MODE: ${SR_API_MODE:-oracle}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8766/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: packages/web
+    image: sr-agent-web:local
+    profiles: [stack]
+    environment:
+      API_UPSTREAM: http://api:8766
+      SRA_API_TOKEN: ${SRA_API_TOKEN:-}
+    ports:
+      - "127.0.0.1:${SR_WEB_PORT:-8090}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  sr_var:
