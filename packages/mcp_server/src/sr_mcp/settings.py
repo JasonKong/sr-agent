@@ -5,6 +5,16 @@ from pathlib import Path
 from pydantic import Field, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_MODEL_DIR = Path("var/models")
+
+
+class ModelDirSettings(BaseSettings):
+    """Only the embedding model folder, for tools such as `sr-ingest` that need none of the rest."""
+
+    model_config = SettingsConfigDict(env_prefix="MCP_", env_file=".env", extra="ignore")
+
+    model_dir: Path = DEFAULT_MODEL_DIR
+
 
 class McpSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="MCP_", env_file=".env", extra="ignore")
@@ -19,4 +29,4 @@ class McpSettings(BaseSettings):
     http_token: SecretStr | None = None
     # Embeds search queries; must match the embedder `sr-ingest` used (DESIGN.md 7.3).
     embedder: str = "bge-small"
-    model_dir: Path = Path("var/models")
+    model_dir: Path = DEFAULT_MODEL_DIR
