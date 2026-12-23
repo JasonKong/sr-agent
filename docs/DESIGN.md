@@ -930,6 +930,7 @@ Purpose: a simple tool a non-technical CS member can use without training.
   - a copy button for the draft reply.
 - Feedback: thumbs up or down, and a dropdown to pick the correct root cause when the answer was wrong.
 - History: the user's past diagnoses.
+- Policy search: a second page that lists the passages of the policy documents closest to a question, each with its document and page.
 - Local sign-in is a single demo user. Cognito arrives only with AWS (section 9).
 
 **Console decisions (T6.1)**
@@ -959,6 +960,11 @@ Purpose: a simple tool a non-technical CS member can use without training.
     - for each record, the values the scenario looks for, as the record holds them (for example "status FAILED, last error code AUTH_TOKEN_EXPIRED");
     - a short draft reply.
   - The dry-run oracle (`sr-evals run --dry-run`) keeps its fixed placeholder text; only the codes and evidence are scored.
+
+**Policy search page**
+
+- **Two pages, no router.** `#search` in the address names the page, so a reload and the back button keep it. Both pages stay mounted, so a running diagnosis survives a visit to the other.
+- **Results** are the nearest passages in order, without scores: a rank-fusion score does not say how relevant a passage is. The page says they may not answer the question.
 
 **Feedback, history and end-to-end tests (T6.2)**
 

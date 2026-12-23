@@ -14,7 +14,7 @@ SR-Agent is a learning project for **MCP**, **RAG** and **agents**. It runs enti
 
 ## Status
 
-🚧 M0–M6 code is complete: the simulated world; the MCP server (10 read-only tools including hybrid knowledge search, runbook resources, a diagnosis prompt, stdio and HTTP); the agent (`sra ask`, and an HTTP API with audit, cost tracking and safety checks); the evaluation harness (`sr-evals`, retrieval experiments); and the CS console (`make web-dev`), with Playwright end-to-end tests. What remains needs an API key: the first model-graded evaluation numbers, which also complete the M3–M5 learning notes. See the [implementation plan](docs/DESIGN.md#10-implementation-plan-for-claude-code).
+🚧 M0–M6 code is complete: the simulated world; the MCP server (11 read-only tools including hybrid knowledge and policy search, runbook resources, a diagnosis prompt, stdio and HTTP); the agent (`sra ask`, and an HTTP API with audit, cost tracking and safety checks); the evaluation harness (`sr-evals`, retrieval experiments); and the CS console with its policy search page (`make web-dev`), with Playwright end-to-end tests. What remains needs an API key: the first model-graded evaluation numbers, which also complete the M3–M5 learning notes. See the [implementation plan](docs/DESIGN.md#10-implementation-plan-for-claude-code).
 
 | Milestone | Scope | State |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ SR-Agent is a learning project for **MCP**, **RAG** and **agents**. It runs enti
 ## How it works
 
 - **MCP server:** read-only, privacy-safe tools over both systems' data and logs.
-- **RAG:** hybrid search over past support tickets and runbooks.
+- **RAG:** hybrid search over past support tickets and runbooks, and over policy PDFs.
 - **Agent:** a tool-use loop that gathers evidence and returns a validated diagnosis.
 
 Details: [docs/DESIGN.md](docs/DESIGN.md).

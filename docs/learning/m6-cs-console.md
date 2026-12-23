@@ -65,3 +65,9 @@ The [local demo guide](../demo/README.md) is the script: twelve scenes with scre
 - "The console's types are generated from the agent's OpenAPI schema, so a backend change breaks the frontend build, not the user."
 - "The end-to-end tests run the real services with an oracle in place of the model: deterministic, free, and still a test of everything else the user's request touches."
 - "The browser never holds the API token: the dev server's proxy adds it."
+
+## A second page without a router
+
+- **Two pages need no router.** A link to `#search` and a `hashchange` listener give a reload and a working back button.
+- **Hide, do not unmount.** Both pages stay in the document, so a diagnosis that is still streaming is there when you come back.
+- **Say what a result is.** Search returns the nearest passages even for a question nothing answers, so the page says so, and shows no score: a rank-fusion score is not a measure of relevance.

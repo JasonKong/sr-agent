@@ -78,3 +78,22 @@ test("a long question in the history does not widen the page", async ({ page }) 
   }));
   expect(widths.page).toBeLessThanOrEqual(widths.screen);
 });
+
+test("a policy question finds the passage that answers it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Policy search" }).click();
+  await page.getByLabel("Search the policy documents").fill("How big can attachments be?");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results).toContainText("must not exceed 15 MB", { timeout: 30_000 });
+  await expect(results).toContainText("attachments.pdf, page 1");
+  const found = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(found.violations).toEqual([]);
+
+  const widths = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    screen: document.documentElement.clientWidth,
+  }));
+  expect(widths.page).toBeLessThanOrEqual(widths.screen);
+});
