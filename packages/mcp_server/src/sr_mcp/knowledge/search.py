@@ -54,3 +54,24 @@ HITS_SQL = """
 SELECT id AS chunk_id, source_type, source_id, title, text, error_code
 FROM knowledge.knowledge_chunk WHERE id = ANY(%(ids)s)
 """
+
+# Policy documents are searched the same way, in their own table (migration 0009).
+DOCUMENT_VECTOR_SQL = """
+SELECT id FROM knowledge.document_chunk
+WHERE embedder = %(embedder)s
+ORDER BY embedding <=> %(vector)s::vector
+LIMIT %(limit)s
+"""
+
+DOCUMENT_KEYWORD_SQL = """
+SELECT id FROM knowledge.document_chunk, to_tsquery('english', %(query)s) AS q
+WHERE tsv @@ q
+ORDER BY ts_rank_cd(tsv, q) DESC, id
+LIMIT %(limit)s
+"""
+
+DOCUMENT_HITS_SQL = """
+SELECT c.id AS chunk_id, c.document_id, d.title, d.filename, c.page_no, c.text
+FROM knowledge.document_chunk AS c JOIN knowledge.document AS d ON d.id = c.document_id
+WHERE c.id = ANY(%(ids)s)
+"""

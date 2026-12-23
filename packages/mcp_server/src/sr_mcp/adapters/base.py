@@ -280,6 +280,16 @@ class KnowledgeHit(_Record):
     score: float
 
 
+class DocumentHit(_Record):
+    chunk_id: str
+    document_id: str
+    title: str
+    filename: str
+    page_no: int
+    text: str
+    score: float
+
+
 class ReferralStore(Protocol):
     """Referral data from both systems."""
 
@@ -327,9 +337,11 @@ class LogSource(Protocol):
 
 
 class KnowledgeSearch(Protocol):
-    """Runbooks, and search over past tickets and runbooks."""
+    """Runbooks, and search over past tickets and runbooks, and over policy documents."""
 
     def search(self, query: str, *, error_code: str | None, top_k: int) -> list[KnowledgeHit]: ...
+
+    def search_documents(self, query: str, *, top_k: int) -> list[DocumentHit]: ...
 
     def list_runbooks(self) -> list[RunbookSummary]: ...
 

@@ -47,7 +47,7 @@ from sr_agent.model import (
 from sr_agent.pricing import cost_usd
 from sr_agent.prompts import PROMPT_VERSION, PromptRecord, system_prompt
 from sr_agent.safety import clinical_advice, mask_identifiers, scrub_question
-from sr_agent.toolbox import Toolbox
+from sr_agent.toolbox import NOT_FOR_DIAGNOSIS, Toolbox, without
 
 Limit = Literal["tool_limit", "time_limit", "token_limit"]
 Outcome = Literal[
@@ -264,6 +264,7 @@ async def run_agent(
 ) -> AgentRun:
     run_id = uuid.uuid4().hex[:12]
     started = clock()
+    toolbox = without(toolbox, NOT_FOR_DIAGNOSIS)
     tools = toolbox.specs()
     rendered = system_prompt(
         toolbox.instructions, {t["name"] for t in tools}, version=prompt_version

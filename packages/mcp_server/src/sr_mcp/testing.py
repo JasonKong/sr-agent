@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from sr_mcp.adapters.base import (
     LEVELS,
     DeliveriesView,
+    DocumentHit,
     FailedReferral,
     KnowledgeHit,
     KnowledgeSearch,
@@ -106,13 +107,20 @@ class FakeLogSource:
 
 class FakeKnowledge:
     def __init__(
-        self, hits: list[KnowledgeHit] | None = None, runbooks: list[RunbookPage] | None = None
+        self,
+        hits: list[KnowledgeHit] | None = None,
+        runbooks: list[RunbookPage] | None = None,
+        documents: list[DocumentHit] | None = None,
     ) -> None:
+        self.documents = documents or []
         self.hits = hits or []
         self.runbooks = runbooks or []
 
     def search(self, query: str, *, error_code: str | None, top_k: int) -> list[KnowledgeHit]:
         return [h for h in self.hits if error_code in (None, h.error_code)][:top_k]
+
+    def search_documents(self, query: str, *, top_k: int) -> list[DocumentHit]:
+        return self.documents[:top_k]
 
     def list_runbooks(self) -> list[RunbookSummary]:
         return [
