@@ -93,3 +93,11 @@ Filtering by the labelled code takes recall@5 to 1.000. That is an upper bound: 
 - **Keep the page number.** It costs one column and lets a result say where its text is, which a reader needs to trust it and a later answer needs to cite it.
 - **A new tool changes every client's agent.** The diagnosis loop offers the model whatever the server lists, so a tool meant for people had to be taken out of that list, or the agent's behaviour and its evals would have changed with no prompt change.
 - **Nearest is not relevant.** Vector search always returns something. Saying "nothing found" needs a threshold, and a threshold needs measured questions.
+
+## Measuring document search
+
+- **Hybrid is not automatically better.** It beat both parts on tickets and runbooks, and loses to vector search on the policies. Fusion by rank cannot tell that one list is guessing.
+- **The questions decide the winner.** Asked in the document's words, keyword and hybrid look fine; asked in other words, keyword search finds the right page first once in thirteen. Label both kinds.
+- **A corpus must be big enough to fail.** With 8 chunks, the top five is most of the library.
+- **Smaller chunks helped here** (vector hit@1 from 0.68 to 0.86): one page covers several topics, and one vector blurs them.
+- **A similarity score is not a confidence.** The threshold shifts with the chunk size (0.64 at 1,200, 0.71 at 400), and was chosen on the questions it is judged on.

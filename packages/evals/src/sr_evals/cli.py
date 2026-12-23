@@ -57,6 +57,11 @@ from sr_evals.dataset import (
     world_for,
     write_dataset,
 )
+from sr_evals.document_retrieval import (
+    load_document_queries,
+    render_document_experiments,
+    run_document_experiments,
+)
 from sr_evals.experiments import Config, render_experiments, run_experiments
 from sr_evals.grader import (
     GRADER_VERSION,
@@ -665,6 +670,32 @@ def _retrieval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _retrieval_docs(args: argparse.Namespace) -> int:
+    queries = load_document_queries()
+    started = time.perf_counter()
+    rows = run_document_experiments(
+        queries,
+        embedders=[e.strip() for e in args.embedders.split(",")],
+        chunk_sizes=[int(c) for c in args.chunk_sizes.split(",")],
+    )
+    table = render_document_experiments(rows)
+    now = datetime.now(UTC)
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    stem = args.out_dir / f"{now:%Y%m%d-%H%M%S}-retrieval-docs"
+    stem.with_suffix(".json").write_text(
+        json.dumps([r.model_dump(mode="json") for r in rows], indent=2) + "\n"
+    )
+    header = (
+        f"# Document retrieval experiments {now:%Y-%m-%d %H:%M} UTC\n\n"
+        f"{len(queries)} labelled questions (`retrieval_docs_v1.json`), the shipped policy PDFs, "
+        f"commit `{_git_commit()}`, {time.perf_counter() - started:.0f} s.\n\n"
+    )
+    stem.with_suffix(".md").write_text(header + table)
+    print(table)
+    print(f"report: {stem.with_suffix('.md')}")
+    return 0
+
+
 def main(argv: list[str] | None = None, *, connect: Connect = connect_http) -> int:
     parser = argparse.ArgumentParser(prog="sr-evals", description="SR-Agent evaluation.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -724,6 +755,13 @@ def main(argv: list[str] | None = None, *, connect: Connect = connect_http) -> i
     retrieval.add_argument("--embedders", default="bge-small,minilm")
     retrieval.add_argument("--chunk-sizes", default="2000,400")
     retrieval.add_argument("--out-dir", type=Path, default=REPORTS_DIR / "retrieval")
+
+    docs = commands.add_parser(
+        "retrieval-docs", help="policy document retrieval experiments on scratch databases"
+    )
+    docs.add_argument("--embedders", default="bge-small")
+    docs.add_argument("--chunk-sizes", default="1200,400")
+    docs.add_argument("--out-dir", type=Path, default=REPORTS_DIR / "retrieval")
 
     serve = commands.add_parser(
         "serve-oracle", help="the agent's HTTP API with an oracle model (for the console and e2e)"
@@ -788,4 +826,6 @@ def main(argv: list[str] | None = None, *, connect: Connect = connect_http) -> i
         return _build(args)
     if args.command == "retrieval":
         return _retrieval(args)
+    if args.command == "retrieval-docs":
+        return _retrieval_docs(args)
     return _run(args, connect)

@@ -1,0 +1,286 @@
+{
+  "version": "retrieval_docs_v1",
+  "note": "Questions about the shipped policy PDFs. 'direct' uses the policy's words, 'paraphrase' other words, 'unanswerable' has no answer in any document. Written before the first run.",
+  "queries": [
+    {
+      "query_id": "D01",
+      "kind": "direct",
+      "text": "What is the size limit for a referral PDF?",
+      "document_id": "attachments",
+      "page_no": 1,
+      "answer": "must not exceed 15 MB"
+    },
+    {
+      "query_id": "D02",
+      "kind": "paraphrase",
+      "text": "Can I send one big referral as two smaller ones?",
+      "document_id": "attachments",
+      "page_no": 1,
+      "answer": "Do not split one referral"
+    },
+    {
+      "query_id": "D03",
+      "kind": "paraphrase",
+      "text": "Am I allowed to include a recording of the patient's cough?",
+      "document_id": "attachments",
+      "page_no": 2,
+      "answer": "Video files, audio files"
+    },
+    {
+      "query_id": "D04",
+      "kind": "paraphrase",
+      "text": "The download address stopped working. What now?",
+      "document_id": "attachments",
+      "page_no": 2,
+      "answer": "expired link"
+    },
+    {
+      "query_id": "D05",
+      "kind": "direct",
+      "text": "How long are referral records kept?",
+      "document_id": "privacy-retention",
+      "page_no": 2,
+      "answer": "ten years"
+    },
+    {
+      "query_id": "D06",
+      "kind": "paraphrase",
+      "text": "May I paste a referral into a chatbot to summarise it?",
+      "document_id": "privacy-retention",
+      "page_no": 1,
+      "answer": "external artificial intelligence tools"
+    },
+    {
+      "query_id": "D07",
+      "kind": "direct",
+      "text": "Who is told about a suspected privacy breach?",
+      "document_id": "privacy-retention",
+      "page_no": 2,
+      "answer": "privacy officer"
+    },
+    {
+      "query_id": "D08",
+      "kind": "direct",
+      "text": "How quickly are urgent referrals reviewed?",
+      "document_id": "referral-acceptance",
+      "page_no": 1,
+      "answer": "two working days"
+    },
+    {
+      "query_id": "D09",
+      "kind": "paraphrase",
+      "text": "Composer says sent, so has the specialist got it?",
+      "document_id": "referral-acceptance",
+      "page_no": 2,
+      "answer": "has not reached the clinic"
+    },
+    {
+      "query_id": "D10",
+      "kind": "direct",
+      "text": "How do clinics without an integration receive referrals?",
+      "document_id": "referral-acceptance",
+      "page_no": 2,
+      "answer": "manual routing"
+    },
+    {
+      "query_id": "D11",
+      "kind": "direct",
+      "text": "When should a clinic view a delivered referral?",
+      "document_id": "response-times",
+      "page_no": 1,
+      "answer": "within three working days"
+    },
+    {
+      "query_id": "D12",
+      "kind": "paraphrase",
+      "text": "What happens if the specialist turns the patient down?",
+      "document_id": "response-times",
+      "page_no": 2,
+      "answer": "suggests another service"
+    },
+    {
+      "query_id": "D13",
+      "kind": "direct",
+      "text": "When do I escalate to second line support?",
+      "document_id": "response-times",
+      "page_no": 2,
+      "answer": "Escalate to the second line"
+    },
+    {
+      "query_id": "D14",
+      "kind": "direct",
+      "text": "How soon is a complaint acknowledged?",
+      "document_id": "complaints",
+      "page_no": 1,
+      "answer": "within five working days"
+    },
+    {
+      "query_id": "D15",
+      "kind": "paraphrase",
+      "text": "An unhappy practice wants to know when they will get an answer to their grievance.",
+      "document_id": "complaints",
+      "page_no": 2,
+      "answer": "within twenty working days"
+    },
+    {
+      "query_id": "D16",
+      "kind": "paraphrase",
+      "text": "Can someone appeal if they disagree with our reply?",
+      "document_id": "complaints",
+      "page_no": 2,
+      "answer": "ask the service manager to review"
+    },
+    {
+      "query_id": "D17",
+      "kind": "direct",
+      "text": "What is a severity one outage?",
+      "document_id": "system-outages",
+      "page_no": 1,
+      "answer": "severity one outage"
+    },
+    {
+      "query_id": "D18",
+      "kind": "paraphrase",
+      "text": "How does a doctor get an urgent case through when the central platform is down?",
+      "document_id": "system-outages",
+      "page_no": 2,
+      "answer": "secure email"
+    },
+    {
+      "query_id": "D19",
+      "kind": "direct",
+      "text": "When is planned maintenance?",
+      "document_id": "system-outages",
+      "page_no": 2,
+      "answer": "Sunday"
+    },
+    {
+      "query_id": "D20",
+      "kind": "direct",
+      "text": "How quickly are practices told about an outage?",
+      "document_id": "system-outages",
+      "page_no": 1,
+      "answer": "within thirty minutes"
+    },
+    {
+      "query_id": "D21",
+      "kind": "direct",
+      "text": "How long must a password be?",
+      "document_id": "user-accounts",
+      "page_no": 1,
+      "answer": "at least fourteen characters"
+    },
+    {
+      "query_id": "D22",
+      "kind": "paraphrase",
+      "text": "I typed my password wrong several times and now I cannot get in.",
+      "document_id": "user-accounts",
+      "page_no": 1,
+      "answer": "locked after five failed attempts"
+    },
+    {
+      "query_id": "D23",
+      "kind": "paraphrase",
+      "text": "A receptionist has resigned. What should happen to their login?",
+      "document_id": "user-accounts",
+      "page_no": 2,
+      "answer": "disabled within one working day"
+    },
+    {
+      "query_id": "D24",
+      "kind": "direct",
+      "text": "When does the practice management system connection expire?",
+      "document_id": "user-accounts",
+      "page_no": 2,
+      "answer": "ninety days"
+    },
+    {
+      "query_id": "D25",
+      "kind": "paraphrase",
+      "text": "There is a mistake in a referral that already went out. Can I fix it?",
+      "document_id": "referral-withdrawal",
+      "page_no": 2,
+      "answer": "cannot be edited"
+    },
+    {
+      "query_id": "D26",
+      "kind": "direct",
+      "text": "Who can withdraw a referral?",
+      "document_id": "referral-withdrawal",
+      "page_no": 1,
+      "answer": "Only the referring practice"
+    },
+    {
+      "query_id": "D27",
+      "kind": "paraphrase",
+      "text": "The specialist received two copies of the same letter.",
+      "document_id": "referral-withdrawal",
+      "page_no": 2,
+      "answer": "declines the second"
+    },
+    {
+      "query_id": "D28",
+      "kind": "direct",
+      "text": "What do we do with a referral sent to the wrong clinic?",
+      "document_id": "referral-withdrawal",
+      "page_no": 2,
+      "answer": "withdrawn at once"
+    },
+    {
+      "query_id": "U01",
+      "kind": "unanswerable",
+      "text": "How much does a specialist consultation cost the patient?",
+      "document_id": null,
+      "page_no": null,
+      "answer": null
+    },
+    {
+      "query_id": "U02",
+      "kind": "unanswerable",
+      "text": "How many days of annual leave do support staff get?",
+      "document_id": null,
+      "page_no": null,
+      "answer": null
+    },
+    {
+      "query_id": "U03",
+      "kind": "unanswerable",
+      "text": "Can a patient claim travel expenses to reach the clinic?",
+      "document_id": null,
+      "page_no": null,
+      "answer": null
+    },
+    {
+      "query_id": "U04",
+      "kind": "unanswerable",
+      "text": "What is the process for ordering a new laptop?",
+      "document_id": null,
+      "page_no": null,
+      "answer": null
+    },
+    {
+      "query_id": "U05",
+      "kind": "unanswerable",
+      "text": "Which vaccinations should a child have before surgery?",
+      "document_id": null,
+      "page_no": null,
+      "answer": null
+    },
+    {
+      "query_id": "U06",
+      "kind": "unanswerable",
+      "text": "What is the parental leave entitlement?",
+      "document_id": null,
+      "page_no": null,
+      "answer": null
+    },
+    {
+      "query_id": "U07",
+      "kind": "unanswerable",
+      "text": "How do I change the colour theme in Composer?",
+      "document_id": null,
+      "page_no": null,
+      "answer": null
+    }
+  ]
+}
