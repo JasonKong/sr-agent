@@ -68,8 +68,9 @@ api: ## Run the agent's HTTP API on 127.0.0.1:8766 (needs make mcp-http and ANTH
 seed: ## Replace simulator data with the default generated world (DESIGN.md 3.6)
 	uv run sim seed
 
-ingest: ## Chunk, mask and embed tickets and runbooks for retrieval (after make seed)
+ingest: ## Embed tickets and runbooks (after make seed) and the policy PDFs for retrieval
 	uv run sr-ingest
+	uv run sr-ingest documents
 
 # The store to publish prompt changes to (ADR 0004). Built from the committed mirror and
 # brought up to date with it on every run; it never replaces the mirror, which the agent reads.

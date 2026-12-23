@@ -8,6 +8,7 @@ dependencies = [
     "mcp>=2.3,<2.4",
     "psycopg-pool>=3.2",
     "pydantic-settings>=2.15.0",
+    "pypdf>=6,<7",
     "sr-db",
     "starlette>=1.7.0",
     "uvicorn>=0.54.0",
