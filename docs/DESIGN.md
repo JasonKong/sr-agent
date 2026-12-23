@@ -606,6 +606,17 @@ Acceptance:
 - A labelled set of 40 queries reaches recall@5 of at least 0.8, with MRR reported.
 - Running the agent eval with and without `search_knowledge` shows the effect of RAG on accuracy.
 
+**Policy documents (PDF)**
+
+A second corpus, for CS to search by hand: fictional policies as PDFs.
+
+- **Tables:** `knowledge.document` and `knowledge.document_chunk` (migration 0009), apart from `knowledge_chunk`, so the diagnosis agent's retrieval and its evals do not change.
+- **`uv run sr-ingest documents`** reads every PDF in a folder (default `sr_mcp/knowledge/documents`). The folder is the whole set: a removed file's document is deleted. An empty folder or an unreadable or text-less PDF stops the run before anything is written.
+- **Chunking:** whole sentences from one page, at most 1,200 characters. A chunk never crosses a page, so a result can name it.
+- **Text extraction:** `pypdf`, with no OCR.
+- **Masking** is the same as for tickets and runbooks.
+- **Sources:** each PDF is generated from the Markdown beside it (`scripts/build_policy_pdfs.py`). The public-boundary scan reads the Markdown, and a test checks the PDF says the same.
+
 ### 7.4 Diagnosis agent (`packages/agent`)
 
 Purpose: turn a CS question into a verified, plain-English diagnosis.

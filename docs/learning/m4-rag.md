@@ -86,3 +86,9 @@ Filtering by the labelled code takes recall@5 to 1.000. That is an upper bound: 
 - "I defined the retrieval measures before running experiments. Classic recall would have hidden that vector search almost never surfaces the runbook; hybrid search fixed that."
 - "Retrieval reproduced the very traps the agent must avoid: 'it recovered' queries retrieve the failure they resemble. So knowledge is labelled as context, never evidence, in the tool description and the prompt."
 - "Patient identifiers are masked before chunking, and the leak test searches real tickets that carried them."
+
+## Policy PDFs
+
+- **A PDF has no structure to split on.** Extracted text keeps words and page boundaries, not headings or paragraphs. So chunks are built from sentences within a page, where Markdown runbooks are split at headings.
+- **Keep the page number.** It costs one column and lets a result say where its text is, which a reader needs to trust it and a later answer needs to cite it.
+

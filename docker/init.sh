@@ -12,3 +12,5 @@ if [ "${SR_FORCE_SEED:-0}" = "1" ] || [ ! -f var/sim/labels.json ]; then
 else
   echo "init: the world is already seeded (SR_FORCE_SEED=1 to seed again)"
 fi
+# Policy documents come with the image, not with the seed; unchanged ones are skipped.
+sr-ingest documents
