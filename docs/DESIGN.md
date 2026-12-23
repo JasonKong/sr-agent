@@ -613,23 +613,25 @@ A second corpus, for CS to search by hand: fictional policies as PDFs.
 
 - **Tables:** `knowledge.document` and `knowledge.document_chunk` (migration 0009), apart from `knowledge_chunk`, so the diagnosis agent's retrieval and its evals do not change.
 - **`uv run sr-ingest documents`** reads every PDF in a folder (default `sr_mcp/knowledge/documents`). The folder is the whole set: a removed file's document is deleted. An empty folder or an unreadable or text-less PDF stops the run before anything is written.
-- **Chunking:** whole sentences from one page, at most 1,200 characters. A chunk never crosses a page, so a result can name it.
+- **Chunking:** whole sentences from one page, at most 400 characters. A chunk never crosses a page, so a result can name it.
 - **Text extraction:** `pypdf`, with no OCR.
 - **Masking** is the same as for tickets and runbooks.
 - **Sources:** each PDF is generated from the Markdown beside it (`scripts/build_policy_pdfs.py`). The public-boundary scan reads the Markdown, and a test checks the PDF says the same.
-- **Search:** `search_documents` uses the same hybrid ranking as `search_knowledge`. There is no score threshold yet, so an unrelated question still returns the nearest passages.
+- **Search:** `search_documents` ranks by vector similarity alone (by keyword only when there is no embedder). There is no score threshold yet, so an unrelated question still returns the nearest passages.
 - **Measured** (`uv run sr-evals retrieval-docs`: 28 answerable and 7 unanswerable questions, 8 documents, `bge-small`, hit@1 means the right page came first):
 
   | Chunk size | Mode | hit@1 | hit@3 | MRR | paraphrase@1 |
   | --- | --- | --- | --- | --- | --- |
-  | 1,200 | hybrid (in use) | 0.571 | 0.821 | 0.693 | 0.231 |
+  | 1,200 | hybrid | 0.571 | 0.821 | 0.693 | 0.231 |
   | 1,200 | vector | 0.679 | 0.964 | 0.810 | 0.615 |
   | 1,200 | keyword | 0.500 | 0.571 | 0.569 | 0.077 |
   | 400 | hybrid | 0.607 | 0.857 | 0.726 | 0.231 |
-  | 400 | vector | 0.857 | 0.929 | 0.902 | 0.769 |
+  | 400 | vector (in use) | 0.857 | 0.929 | 0.902 | 0.769 |
   | 400 | keyword | 0.536 | 0.571 | 0.571 | 0.077 |
 
-  Unlike tickets and runbooks, **hybrid is worse than vector alone**: on questions in other words than the document's, the keyword list is nearly noise, and rank fusion gives it the same weight as the vector list. No threshold separates unanswerable questions cleanly (at 1,200 it rejects 6 of 7 and loses 4 of 28 answers). The product is unchanged by this measurement.
+  Unlike tickets and runbooks, **hybrid is worse than vector alone**: on questions in other words than the document's, the keyword list is nearly noise, and rank fusion gives it the same weight as the vector list. No threshold separates unanswerable questions cleanly (at 1,200 it rejects 6 of 7 and loses 4 of 28 answers). So the policy search uses vector similarity and 400-character chunks. `search_knowledge` stays hybrid.
+
+  A right page is not yet a right passage. A one-off check of whether the passage itself holds the answer (of 28): vector at 400 characters had it first 22 times and in the top five 25 times; at 1,200, 20 and 27. Small chunks rank better and lose a few answers to the split (and show less text in five results). The eval does not score this yet.
 - **Hidden from the diagnosis agent:** the loop drops the tool (`NOT_FOR_DIAGNOSIS`), for the CLI, the API and the evals alike, so what they measure is unchanged.
 
 ### 7.4 Diagnosis agent (`packages/agent`)

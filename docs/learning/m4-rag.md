@@ -101,3 +101,5 @@ Filtering by the labelled code takes recall@5 to 1.000. That is an upper bound: 
 - **A corpus must be big enough to fail.** With 8 chunks, the top five is most of the library.
 - **Smaller chunks helped here** (vector hit@1 from 0.68 to 0.86): one page covers several topics, and one vector blurs them.
 - **A similarity score is not a confidence.** The threshold shifts with the chunk size (0.64 at 1,200, 0.71 at 400), and was chosen on the questions it is judged on.
+- **Act on the measurement, only where it was measured.** The policy search moved to vector-only with 400-character chunks; ticket and runbook search stayed hybrid, because there hybrid had won.
+- **Score what the reader sees.** Page-level hit@1 counted a page as found when the passage shown from it did not answer the question. Scoring the passage made 400-character chunks look less clearly better.

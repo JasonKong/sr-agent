@@ -23,7 +23,7 @@ from sr_mcp.knowledge.pdf import Pdf, PdfError, read_pdf
 from sr_mcp.masking import scrub_text
 
 DOCUMENTS_DIR = Path(__file__).parent / "documents"
-MAX_CHARS = 1200
+MAX_CHARS = 400  # measured: smaller chunks rank the right page first more often
 
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
