@@ -47,4 +47,5 @@ def test_registered_tools() -> None:
         "list_failed_referrals",
         "search_knowledge",
         "get_runbook",
+        "search_documents",
     ]

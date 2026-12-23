@@ -150,7 +150,7 @@ async def connect_http(
 
 
 class _Without:
-    def __init__(self, inner: Toolbox, hidden: set[str]) -> None:
+    def __init__(self, inner: Toolbox, hidden: set[str] | frozenset[str]) -> None:
         self._inner = inner
         self._hidden = hidden
 
@@ -167,7 +167,12 @@ class _Without:
         return await self._inner.call(name, arguments)
 
 
-def without(toolbox: Toolbox, hidden: set[str]) -> Toolbox:
+# Tools the server offers to others, which a diagnosis must not see: the policy documents
+# are searched by CS through the API, and adding them here would change what the evals measure.
+NOT_FOR_DIAGNOSIS = frozenset({"search_documents"})
+
+
+def without(toolbox: Toolbox, hidden: set[str] | frozenset[str]) -> Toolbox:
     """The same tools minus `hidden`, for ablations such as an eval run without RAG."""
     return _Without(toolbox, hidden)
 
@@ -185,6 +190,7 @@ MINIMAL_DESCRIPTIONS: dict[str, str] = {
     "list_failed_referrals": "Referrals with a recorded failure in a recent window.",
     "search_knowledge": "Search past tickets and runbooks.",
     "get_runbook": "The runbook for a root-cause code.",
+    "search_documents": "Search the policy documents.",
 }
 
 

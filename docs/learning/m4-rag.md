@@ -91,4 +91,5 @@ Filtering by the labelled code takes recall@5 to 1.000. That is an upper bound: 
 
 - **A PDF has no structure to split on.** Extracted text keeps words and page boundaries, not headings or paragraphs. So chunks are built from sentences within a page, where Markdown runbooks are split at headings.
 - **Keep the page number.** It costs one column and lets a result say where its text is, which a reader needs to trust it and a later answer needs to cite it.
-
+- **A new tool changes every client's agent.** The diagnosis loop offers the model whatever the server lists, so a tool meant for people had to be taken out of that list, or the agent's behaviour and its evals would have changed with no prompt change.
+- **Nearest is not relevant.** Vector search always returns something. Saying "nothing found" needs a threshold, and a threshold needs measured questions.

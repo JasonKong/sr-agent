@@ -448,6 +448,7 @@ Purpose: read-only, privacy-safe access to both systems, built with the official
 | `list_failed_referrals` | `hours` (default 24, up to 120 days), optional `leg`, `limit` up to 100 | Recorded failures, newest first, each with both ids, the leg, a short reason, when and the clinic, plus counts per leg. `as_of` is 'now': the latest time in the data. Recovered errors are excluded, and so are silent problems (manual routing, nobody acting, a skipped document), which record no error |
 | `search_knowledge` | `query`, optional `error_code`, `top_k` up to 5 | Matching ticket or runbook chunks with source ids and scores |
 | `get_runbook` | `error_code` | The runbook for that code |
+| `search_documents` | `query`, `top_k` up to 5 | Passages of the policy PDFs with title, file name, page and score. Hidden from the diagnosis agent |
 
 **Resources and prompts (T2.5).** These cover the other two MCP primitives.
 
@@ -616,6 +617,8 @@ A second corpus, for CS to search by hand: fictional policies as PDFs.
 - **Text extraction:** `pypdf`, with no OCR.
 - **Masking** is the same as for tickets and runbooks.
 - **Sources:** each PDF is generated from the Markdown beside it (`scripts/build_policy_pdfs.py`). The public-boundary scan reads the Markdown, and a test checks the PDF says the same.
+- **Search:** `search_documents` uses the same hybrid ranking as `search_knowledge`. There is no score threshold yet, so an unrelated question still returns the nearest passages.
+- **Hidden from the diagnosis agent:** the loop drops the tool (`NOT_FOR_DIAGNOSIS`), for the CLI, the API and the evals alike, so what they measure is unchanged.
 
 ### 7.4 Diagnosis agent (`packages/agent`)
 
@@ -749,6 +752,7 @@ Purpose: turn a CS question into a verified, plain-English diagnosis.
 - **`uv run sra serve`** (`make api`, default `127.0.0.1:8766`) serves a FastAPI app (`sr_agent.api`). Its OpenAPI schema (`uv run sra openapi`) is the console's contract: TypeScript types are generated from it (ADR 0001).
   - **`POST /diagnoses`** `{question, referral_id?}` runs one diagnosis and returns it, with its id, outcome, tool calls, cost and latency. With `Accept: text/event-stream`, it streams `started`, `model_call`, `tool_call` and then `done` (the result) or `error`.
   - **`GET /diagnoses/{id}`** returns one diagnosis from the audit; `GET /diagnoses?limit=` returns the user's history, newest first; `POST /diagnoses/{id}/feedback` takes `{rating, correct_code?, comment?}`.
+  - **`GET /documents/search?q=&top_k=`** searches the policy documents through `search_documents`. No model is called, so it works the same with the oracle. A failing tool gives 503 without the tool's message.
   - **`GET /healthz`** is open.
 - **One demo user for now.**
   - An optional bearer token, `SRA_API_TOKEN`, protects every other route. It is compared in constant time, and the scheme is case-insensitive.

@@ -5,6 +5,8 @@
   with the result, or `error`).
 - `GET /diagnoses/{id}`, `GET /diagnoses` (the user's history) and
   `POST /diagnoses/{id}/feedback` read and annotate the audit.
+- `GET /documents/search` searches the policy documents through the MCP server's
+  `search_documents` tool. No model is called.
 
 One demo user for now (sign-in arrives with Cognito, section 9). An optional bearer token
 (`SRA_API_TOKEN`) protects every route but `/healthz`; the console's dev server adds it, so
@@ -81,6 +83,21 @@ class DiagnosisResponse(BaseModel):
     safety_flags: list[str]
     dropped_evidence: list[str]
     feedback: list[FeedbackRecord]
+
+
+class DocumentHit(BaseModel):
+    chunk_id: str
+    document_id: str
+    title: str
+    filename: str
+    page_no: int
+    text: str
+    score: float
+
+
+class DocumentSearchResponse(BaseModel):
+    hits: list[DocumentHit]
+    truncated: bool  # some hits were left out to fit the tool's size limit
 
 
 def _response(record: AuditRecord) -> DiagnosisResponse:
@@ -237,5 +254,20 @@ def create_app(
         except UnknownDiagnosis as error:
             raise HTTPException(404, f"no diagnosis {diagnosis_id}") from error
         return Response(status_code=204)
+
+    @app.get("/documents/search", response_model=DocumentSearchResponse, dependencies=guarded)
+    async def search_documents(
+        q: Annotated[str, Query(min_length=3, max_length=500, description="What to look for.")],
+        top_k: Annotated[int, Query(ge=1, le=5)] = 5,
+    ) -> DocumentSearchResponse:
+        try:
+            async with connect(mcp_url, mcp_token) as toolbox:
+                outcome = await toolbox.call("search_documents", {"query": q, "top_k": top_k})
+        except ToolsUnavailable as error:
+            raise HTTPException(503, str(error)) from error
+        if outcome.is_error:
+            # The tool's own message may name hosts or SQL; it is in the MCP server's log.
+            raise HTTPException(503, "document search failed")
+        return DocumentSearchResponse.model_validate_json(outcome.text)
 
     return app

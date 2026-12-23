@@ -19,6 +19,7 @@ from mcp.types import TextContent
 from sr_mcp.adapters.jsonl_logs import JsonlLogSource
 from sr_mcp.adapters.postgres import PostgresReferralStore
 from sr_mcp.adapters.postgres_knowledge import PostgresKnowledge
+from sr_mcp.knowledge.document_ingest import ingest_documents
 from sr_mcp.knowledge.embedder import HashEmbedder
 from sr_mcp.knowledge.ingest import ingest
 from sr_mcp.server import create_server
@@ -54,6 +55,7 @@ TOOL_INPUTS: dict[str, Callable[[World, str], dict[str, Any]]] = {
         "top_k": 5,
     },
     "get_runbook": lambda world, rid: {"error_code": "F01_MISSING_REQUIRED_FIELD"},
+    "search_documents": lambda world, rid: {"query": f"patient privacy {rid}", "top_k": 5},
 }
 
 
@@ -99,6 +101,7 @@ def test_no_tool_leaks_patient_values(
     write_world(migrated, world)
     write_logs(world, tmp_path)
     ingest(migrated, HashEmbedder())
+    ingest_documents(migrated, HashEmbedder())
     store = PostgresReferralStore(reader_url, mask_salt="leak-test")
     knowledge = PostgresKnowledge(reader_url, embedder=HashEmbedder())
     server = create_server(
