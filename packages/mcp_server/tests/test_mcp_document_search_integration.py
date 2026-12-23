@@ -48,3 +48,13 @@ def test_no_documents_means_no_hits(migrated: psycopg.Connection, reader_url: st
         assert search.search_documents("anything at all", top_k=5) == []
     finally:
         search.close()
+
+
+def test_with_an_embedder_the_search_is_by_meaning_alone(
+    knowledge: PostgresKnowledge,
+) -> None:
+    query = "privacy officer breach"
+
+    assert knowledge.search_documents(query, top_k=5) == knowledge.search_documents(
+        query, top_k=5, mode="vector"
+    )

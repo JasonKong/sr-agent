@@ -135,3 +135,10 @@ def test_the_cli_ingests_a_folder(
     (tmp_path / "a.pdf").write_bytes(b"not a pdf")
     assert main(args) == 1
     assert "a.pdf" in capsys.readouterr().err
+
+
+def test_shipped_documents_are_cut_into_small_chunks(migrated: psycopg.Connection) -> None:
+    ingest_documents(migrated, HashEmbedder(), now=NOW)
+
+    longest = max(len(r[2]) for r in rows(migrated))
+    assert longest <= 400

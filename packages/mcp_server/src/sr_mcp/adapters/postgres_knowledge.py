@@ -63,8 +63,12 @@ class PostgresKnowledge:
         return [KnowledgeHit(**row) for row in found]
 
     def search_documents(
-        self, query: str, *, top_k: int, mode: SearchMode = "hybrid"
+        self, query: str, *, top_k: int, mode: SearchMode | None = None
     ) -> list[DocumentHit]:
+        """By meaning alone, unlike `search`: on the policies the keyword list made the fused
+        ranking worse (DESIGN.md 7.3). Without an embedder, by keyword."""
+        if mode is None:
+            mode = "keyword" if self._embedder is None else "vector"
         found = self._ranked(
             query,
             mode,
