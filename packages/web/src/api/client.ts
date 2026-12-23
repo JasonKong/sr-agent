@@ -10,6 +10,8 @@ type Schemas = components["schemas"];
 export type DiagnosisRequest = Schemas["DiagnosisRequest"];
 export type DiagnosisResponse = Schemas["DiagnosisResponse"];
 export type Diagnosis = Schemas["Diagnosis"];
+export type DocumentHit = Schemas["DocumentHit"];
+export type DocumentSearchResponse = Schemas["DocumentSearchResponse"];
 export type Evidence = Schemas["Evidence"];
 export type FailureCode = Schemas["FailureCode"];
 export type Feedback = Schemas["Feedback"];
@@ -131,4 +133,13 @@ export async function sendFeedback(
     body: JSON.stringify(feedback),
   });
   if (!response.ok) throw await failure(response);
+}
+
+export async function searchDocuments(
+  query: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<DocumentSearchResponse> {
+  const response = await fetchFn(`${BASE}/documents/search?${new URLSearchParams({ q: query })}`);
+  if (!response.ok) throw await failure(response);
+  return (await response.json()) as DocumentSearchResponse;
 }

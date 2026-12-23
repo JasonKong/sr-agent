@@ -12,6 +12,7 @@ vi.mock("./api/client", async (original) => ({
   getDiagnosis: vi.fn(),
   getHistory: vi.fn(),
   sendFeedback: vi.fn(),
+  searchDocuments: vi.fn(),
 }));
 
 const PAST = {
@@ -31,6 +32,8 @@ async function ask(question: string) {
 
 describe("App", () => {
   beforeEach(() => {
+    window.location.hash = "";
+    vi.mocked(client.searchDocuments).mockReset().mockResolvedValue({ hits: [], truncated: false });
     vi.mocked(client.diagnose).mockReset();
     vi.mocked(client.getHistory).mockReset().mockResolvedValue([PAST]);
     vi.mocked(client.getDiagnosis).mockReset();
@@ -97,5 +100,34 @@ describe("App", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("cannot reach the MCP server");
     expect(screen.getByRole("button", { name: /^diagnose$/i })).toBeEnabled();
+  });
+
+  it("switches to the policy search and back, keeping the question", async () => {
+    render(<App />);
+    await userEvent.type(screen.getByLabelText(/what did the customer say/i), "Half typed");
+
+    await userEvent.click(screen.getByRole("link", { name: "Policy search" }));
+
+    expect(await screen.findByLabelText(/search the policy documents/i)).toBeVisible();
+    expect(screen.getByLabelText(/what did the customer say/i)).not.toBeVisible();
+    expect(window.location.hash).toBe("#search");
+
+    await userEvent.click(screen.getByRole("link", { name: "Diagnose" }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/what did the customer say/i)).toBeVisible();
+    });
+    expect(screen.getByLabelText(/what did the customer say/i)).toHaveValue("Half typed");
+  });
+
+  it("opens on the policy search when the address says so", () => {
+    window.location.hash = "#search";
+    render(<App />);
+
+    expect(screen.getByLabelText(/search the policy documents/i)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Policy search" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });

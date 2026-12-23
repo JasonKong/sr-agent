@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError, diagnose, getHistory, parseEvents, sendFeedback, type Progress } from "./client";
+import {
+  ApiError,
+  diagnose,
+  getHistory,
+  parseEvents,
+  searchDocuments,
+  sendFeedback,
+  type Progress,
+} from "./client";
 import { diagnosisResponse } from "../test-data";
 
 function sse(...events: [string, unknown][]): string {
@@ -85,5 +93,25 @@ describe("history and feedback", () => {
   it("raises on a failed request", async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(new Response("", { status: 500 }));
     await expect(getHistory(5, fetchFn)).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("searchDocuments", () => {
+  it("sends the query encoded and returns the hits", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(Response.json({ hits: [], truncated: false }));
+
+    await expect(searchDocuments("size & limit?", fetchFn)).resolves.toEqual({
+      hits: [],
+      truncated: false,
+    });
+    expect(fetchFn).toHaveBeenCalledWith("/api/documents/search?q=size+%26+limit%3F");
+  });
+
+  it("raises with the API's reason", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(Response.json({ detail: "document search failed" }, { status: 503 }));
+
+    await expect(searchDocuments("size", fetchFn)).rejects.toThrow("document search failed");
   });
 });
