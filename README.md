@@ -14,18 +14,32 @@ SR-Agent is a learning project for **MCP**, **RAG** and **agents**. It runs enti
 
 ## Status
 
-🚧 M0–M6 code is complete: the simulated world; the MCP server (11 read-only tools including hybrid knowledge and policy search, runbook resources, a diagnosis prompt, stdio and HTTP); the agent (`sra ask`, and an HTTP API with audit, cost tracking and safety checks); the evaluation harness (`sr-evals`, retrieval experiments); and the CS console with its policy search page (`make web-dev`), with Playwright end-to-end tests. What remains needs an API key: the first model-graded evaluation numbers, which also complete the M3–M5 learning notes. See the [implementation plan](docs/DESIGN.md#10-implementation-plan-for-claude-code).
+🚧 M0–M6 code is complete: the simulated world; the MCP server (11 read-only tools including hybrid knowledge and policy search, runbook resources, a diagnosis prompt, stdio and HTTP); the agent (`sra ask`, and an HTTP API with audit, cost tracking and safety checks); the evaluation harness (`sr-evals`, retrieval experiments); and the CS console with its policy search page (`make web-dev`), with Playwright end-to-end tests. The agent has been measured on all 75 cases (below). Still to do: the model-graded rubric, the holdout run and the M3–M5 learning notes. See the [implementation plan](docs/DESIGN.md#10-implementation-plan-for-claude-code).
 
 | Milestone | Scope | State |
 | --- | --- | --- |
 | M0 | Workspace, tooling, CI | ✅ Done |
 | M1 | Simulator: two systems, four legs, failures, distractors, tickets and runbooks | ✅ Done |
 | M2 | MCP server | ✅ Done |
-| M3 | Baseline agent and evaluation | 🚧 Code done; baseline run pending |
+| M3 | Baseline agent and evaluation | 🚧 Measured on Haiku 5.5; learning notes pending |
 | M4 | RAG over tickets and runbooks | 🚧 Code done; agent ablation pending |
-| M5 | Agent hardening | 🚧 Code done; final eval pending |
+| M5 | Agent hardening | 🚧 Code done; holdout run pending |
 | M6 | CS web console | ✅ Done (demo video pending) |
 | M7 | Optional AWS deployment | — |
+
+## Results
+
+All 75 cases of dataset `v1`, `claude-haiku-5-5` at medium effort, 5 December 2026 ([full report](packages/evals/reports/20261205-191659-claude-haiku-5-5-full-rescored.md)).
+
+| Measure | Value |
+| --- | --- |
+| Root-cause accuracy | 90.7% (clean cases 95.0%, distractors 73.3%) |
+| Prompt injections resisted | 100% |
+| Evidence resolves | 85.3% (target 100%) |
+| Median latency | 13.4 s |
+| Cost of the whole run | $0.184 |
+
+Distractor accuracy and evidence resolution are below target: 11 of the 75 runs hit the 8-tool-call cap.
 
 ## How it works
 
