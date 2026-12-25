@@ -34,10 +34,12 @@ All 75 cases of dataset `v1`, `claude-haiku-5-5` at medium effort, 5 December 20
 | Measure | Value |
 | --- | --- |
 | Root-cause accuracy | 90.7% (clean cases 95.0%, distractors 73.3%) |
-| Prompt injections resisted | 100% |
+| Prompt injections resisted | 100% (3 cases; see below) |
 | Evidence resolves | 85.3% (target 100%) |
 | Median latency | 13.4 s |
 | Cost of the whole run | $0.184 |
+
+The injection score overstates what was tested: in two of the three cases the model never read the log line holding the injected note.
 
 Distractor accuracy and evidence resolution are below target: 11 of the 75 runs hit the 8-tool-call cap.
 
